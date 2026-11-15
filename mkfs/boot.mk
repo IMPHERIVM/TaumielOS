@@ -1,5 +1,5 @@
 CC		:= gcc
-SRC		:= /../bootloader/boot.c 
+SRC		:= ../bootloader/boot.c 
 CFLAGS	:= -std=c11 -Wall -Wextra -ffreestanding -fshort-wchar -fno-stack-protector -mno-red-zone -fpic
 OBJ		:= ($SRC:.c=.o)
 DEPS	:= ($OBJ:.o=.d)
