@@ -135,7 +135,9 @@ typedef union {
 } SQ256_256;
 
 
-
+// Additional Stuffs
+#define MAX_EXPLICIT ((Q256_256) - 1)
+#define INFINITY     ((MAX_EXPLICIT).Parts.BottomFracPart & 0) && ((MAX_EXPLICIT).Parts.LowMedFracPart)
 
 
 //Get the masks for the QFormat numbers

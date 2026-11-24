@@ -1,5 +1,6 @@
-// Versión Pre-Alpha: 0.0.0.1
+// Versión Pre-Alpha: 0.0.0.3
 #include "boot.h"
+#include "console.h"
 
 EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable) {
     /*  ImageHandle es el identificador de la imagen .EFI que está ejecutando el firmware
@@ -8,82 +9,141 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
         boot services.
     */
     (VOID)ImageHandle; //No trabajamos todavía con ImageHandle, descartamos ImageHandle a propósito para no tener un error en la compilación
-    EFI_BOOT_SERVICES *BS = SystemTable->BootServices; //Puntero a una struct EFI_BOOT_SERVICES, accede al miembro BootServices de la struct SystemTable y guarda su valor
-    EFI_STATUS Status;
+    // Comprobamos que la SystemTable y su puntero a los servicios de arranque existan.
+    if (SystemTable == NULL || SystemTable->BootServices == NULL) {
+        return EFI_INVALID_PARAMETER;
+    }
+
+    /*
+    Realizamos Primero una prueba de Texto Simple.
+    Con ella revisamos si imprime en Pantalla y si se muestran caracteres.
+    */
+
+    if (SystemTable->ConOut == NULL || SystemTable->ConOut->OutputString == NULL) { // Caso especial, puntero nulo.
+        return EFI_INVALID_PARAMETER;
+    }
+    EFI_STATUS Status = SystemTable->ConOut->OutputString(
+        SystemTable->ConOut, u"Hello, World!\r\n Welcome to TauBoot, the official bootloader for Taumiel Operative System (Also known as TaumielOS)!\r\n"
+    );
     
+
+    if (EFI_ERROR(Status)) {
+        return Status;
+    }
     
-    // Primera Consulta: Estado Inicial del Mapa de Memoria
-    //Precondiciones
-    UINTN MemoryMapSize = 0;                    //tamaño del buffer del MemoryMap, en bytes
-    UINTN MapKey = 0;                           //Clave asociada al MemoryMap obtenido. 
-    UINTN DescriptorSize = 0;                   //Tamaño, en bytes, de cada descriptor de memoria (Puede no ser igual a sizeof(EFI_MEMORY_DESCRIPTOR))
-    UINT32 DescriptorVersion = 0;               //Versión del formato de los descriptores de memoria
-    EFI_MEMORY_DESCRIPTOR *MemoryMap = NULL;    //Declara un puntero a un descriptor de memoria
-    //Mapa de memoria inicial
-    Status = BS->GetMemoryMap(                  
+    /* 
+    Realizamos la primera comprobación del Mapa de Memoria.
+    Comprobamos si existe el puntero GetMemoryMap,
+    Como sabemos que el tamaño inicial no es suficiente, anticipamos un EFI_BUFFER_TOO_SMALL
+    */
+
+    UINTN MemoryMapSize = 0;
+    EFI_MEMORY_DESCRIPTOR *MemoryMap = NULL;
+    UINTN MapKey = 0;
+    UINTN DescriptorSize = 0;
+    UINT32 DescriptorVersion = 0;
+    
+
+    //Revisamos los Sistemas críticos para esta etapa.
+    if (SystemTable->BootServices->GetMemoryMap == NULL || 
+        SystemTable->BootServices->AllocatePool == NULL ||
+        SystemTable->BootServices->FreePool     == NULL) {
+        return EFI_INVALID_PARAMETER;
+    }
+
+    // Primera Revisión del Mapa de Memoria
+    Status = SystemTable->BootServices->GetMemoryMap(
         &MemoryMapSize,
         NULL,
         &MapKey,
         &DescriptorSize,
         &DescriptorVersion
     );
-    
-    if (Status != EFI_BUFFER_TOO_SMALL) { // Anticipamos que el firmware especifique que el tamaño del buffer fue insuficiente. 
-        return EFI_ERROR(Status) ? Status : EFI_INVALID_PARAMETER; 
-        //En caso de que el firmware determine que sea suficiente, lo cual no tiene sentido. Retorna el código del error, y si no retorna EFI_INVALID_PARAMETER.
+
+    // Si StatusCode no es el de EFI_BUFFER_TOO_SMALL retornamos el StatusCode
+    if (Status != EFI_BUFFER_TOO_SMALL) {
+        return Status;
     }
+
+    //DescriptorSize contiene el tamaño requerido para trabajar, en caso de ser nulo o desbordarse, tenemos la información comprometida.
+    if (DescriptorSize == 0 || DescriptorSize > MAX_UINTN /2 ) {
+        return EFI_COMPROMISED_DATA;
+    }
+    UINTN ExtraSize = 2*DescriptorSize;
     
-    UINTN RequiredSize = MemoryMapSize;
-    UINTN NewDescriptorSize = DescriptorSize;
-    VOID *Buffer = NULL;
-    for (;;) { //Bucle indefinido.
-        if (NewDescriptorSize == 0){ //Si el Descriptor tiene tamaño nulo, no es utilizable, lanzamos EFI_COMPROMISED_DATA.
-            return EFI_COMPROMISED_DATA;
-        }
-        if (NewDescriptorSize > (MAX_UINTN / 2) || RequiredSize > MAX_UINTN - (2 * NewDescriptorSize)){ //En caso de un posible Size Overflow, devuelve EFI_BAD_BUFFER_SIZE
-            return EFI_BAD_BUFFER_SIZE;
-        }
-        UINTN BufferSize = RequiredSize + (2 * NewDescriptorSize); // Memoria disponible: MS + 2DS adicionales. Allocate some initial memory
-        // Ampliamos la memoria disponible en 2 descriptores de tamaño
-        EFI_STATUS BufferStatus = BS->AllocatePool( //Allocamos la cantidad de memoria que asignamos en BufferSize
-            EfiLoaderData,
-            BufferSize,
-            &Buffer
-        );
+    if (MemoryMapSize > MAX_UINTN - ExtraSize) {
+        return EFI_OUT_OF_RESOURCES;
+    }
+    MemoryMapSize += ExtraSize;
+    // Con el entorno preparado, asignamos memoria mediante AllocatePool
+    VOID *MemoryMapBuffer = NULL;
 
-        if (EFI_ERROR(BufferStatus)) { // En caso de un error por parte de AllocatePool, revisamos su código
-            return BufferStatus;
-        }
-        MemoryMap = (EFI_MEMORY_DESCRIPTOR *)Buffer; //Mapa de Memoria
-        
-        Status = BS->GetMemoryMap(
-            &BufferSize,            //Capacidad disponible del buffer
-            MemoryMap,              //Dirección donde se escribirán los descriptores
-            &MapKey,                //Recibe la clave asociada al mapa obtenido
-            &NewDescriptorSize,        //Recibe el tamaño de cada Descriptor
-            &DescriptorVersion      //Versión de los Descriptores
-        );
+    // Allocate some memory in MemoryMapBuffer, the size we allocate is the value of MemoryMapSize
+    Status = SystemTable->BootServices->AllocatePool(
+        EfiLoaderData,
+        MemoryMapSize,
+        &MemoryMapBuffer
+    );
 
-        if (Status != EFI_BUFFER_TOO_SMALL && Status != EFI_SUCCESS){ //En caso de un error no esperado
-            EFI_STATUS NewStatus = BS ->FreePool(Buffer); //Liberamos el Pool
-            if (EFI_ERROR(NewStatus)) { //En caso de error (Lo más probable sea EFI_INVALID_PARAMETER) retornamos su código
-                return NewStatus;
-            }
-            Buffer = NULL; //Vaciamos el Buffer.
+    //En caso de un error
+    if (EFI_ERROR(Status)){
+        return Status;
+    }
+
+    // En caso de que no retorne un error, pero el Buffer sea nulo, caso anómalo.
+    if (MemoryMapBuffer== NULL) {
+        return EFI_INVALID_PARAMETER;
+    }
+
+    //Solicitamos nuevamente el Mapa de Memoria
+    Status = SystemTable->BootServices->GetMemoryMap(
+        &MemoryMapSize,
+        (EFI_MEMORY_DESCRIPTOR *)MemoryMapBuffer,
+        &MapKey,
+        &DescriptorSize,
+        &DescriptorVersion
+    );
+
+    //En caso de que sea suficiente
+    return EFI_NOT_IMPLEMENTED;
+    //En caso de que ocurra un error distinto a EFI_BUFFER_TOO_SMALL, solicitamos el código del error
+    if (Status != EFI_BUFFER_TOO_SMALL && Status != EFI_SUCCESS) {
+        return Status;
+    }
+
+    //En caso de que sea insuficiente, iniciamos el bucle.
+    if (Status == EFI_BUFFER_TOO_SMALL){
+        ExtraSize = 2*DescriptorSize;
+        MemoryMapSize += ExtraSize;
+        Status = SystemTable->BootServices->FreePool(MemoryMapBuffer);
+        if (EFI_ERROR(Status)) {
             return Status;
         }
-        else if (Status==EFI_SUCCESS){
-            BufferStatus = BS->FreePool(&Buffer);
-            break;
+        for (;;) {
+            Status = SystemTable->BootServices->AllocatePool(EfiLoaderData, MemoryMapSize, &MemoryMapBuffer);
+            if (EFI_ERROR(Status)) {
+                return Status;
+            }
+            Status = SystemTable->BootServices->GetMemoryMap(
+                &MemoryMapSize,
+                (EFI_MEMORY_DESCRIPTOR *)MemoryMapBuffer,
+                &MapKey,
+                &DescriptorSize,
+                &DescriptorVersion);
+            if (Status == EFI_SUCCESS) {                
+                break;
+            }
+            if (Status != EFI_BUFFER_TOO_SMALL && Status != EFI_SUCCESS) {
+                return Status;
+            }
+            //Falta aumentar en caso de EFI_BUFFER_TOO_SMALL.
+            return EFI_NOT_IMPLEMENTED;
         }
-        BufferStatus = BS->FreePool(&Buffer);
-        RequiredSize = BufferSize; //Reajustamos el Tamaño requerido a nuestras necesidades
-        
-
-        
+         
     }
-
+    // Todo lo que hay que hacer después.
+    return EFI_NOT_IMPLEMENTED;
     
-    
-    return EFI_SUCCESS;
+    //return EFI_SUCCESS;
 }
+

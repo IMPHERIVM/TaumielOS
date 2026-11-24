@@ -1,7 +1,9 @@
-//Versión Pre-Alpha 0.0.0.8 Todavía le falta pero ya es algo. PD: decidan ustedes que nombre le damos a este OS, para crear un repo en git
+//Versión Pre-Alpha 0.0.1.0 Todavía le falta pero ya es algo. PD: decidan ustedes que nombre le damos a este OS, para crear un repo en git
 #ifndef BOOT_FLAG //garantiza que boot.h solo se compile una sola vez (Al parecer se puede compilar varias veces el mismo archivo)
 #define BOOT_FLAG 
 #include <stdint.h> //Librería con tipos de datos de tamaño fijo
+#include <uchar.h>  //Librería con tipos de datos relacionados a los caracteres
+#include <stddef.h> //Librería para la verificación estática del tamaño de campos de datos
 
 //typos de datos
 typedef uint8_t                 UINT8;
@@ -15,13 +17,15 @@ typedef int32_t                 INT32;
 typedef int64_t                 INT64;
 typedef intptr_t                INTN; //también depende de la arquitectura
 typedef char                    CHAR8;
-typedef uint16_t                CHAR16;
+typedef char16_t                CHAR16;
 typedef UINT8                   BOOLEAN;
 #define VOID void
 #ifndef NULL
 #define NULL ((VOID *) 0)
 #endif
 
+_Static_assert(sizeof(UINTN) == 8, "UINTN must be 64 bits on X86_64");
+_Static_assert(sizeof(CHAR16)== 2, "CHAR16 must be exactly 16 bits");
 
 
 //macros Genéricos
@@ -47,7 +51,6 @@ typedef RETURN_STATUS EFI_STATUS;
 //#define RETURN_WARNING(Status) ((INTN)(Status) > 0)
 #define EFI_ERROR(A) (RETURN_ERROR(A))
 //#define EFI_WARNING(A) (RETURN_WARNING(A))
-
 
 
 // Advertencias del Sistema
@@ -94,7 +97,8 @@ typedef RETURN_STATUS EFI_STATUS;
 #define EFI_IP_ADDRESS_CONFLICT     ENCODE_ERROR(34)
 #define EFI_HTTP_ERROR              ENCODE_ERROR(35)
 
-
+// TaumielOS Special Errors
+#define EFI_NOT_IMPLEMENTED EFI_UNSUPPORTED
 
 //Tipos de Dirección de Memoria
 typedef UINT64 EFI_PHYSICAL_ADDRESS;//dirección de memoria
@@ -114,6 +118,7 @@ typedef struct {
 }EFI_GUID; //Globally Unique Identifier.
 #pragma pack(pop)//Sacamos del stack el ultimo elemento AKA:la config del padding, luego regresamos al config del padding por default
 
+_Static_assert(sizeof(EFI_GUID) == 16, "Invalid EFI_GUID size (Impossible!)");
 
 // Table Things
 
@@ -131,7 +136,8 @@ typedef struct {
 }EFI_TABLE_HEADER;
 
 
-
+_Static_assert(sizeof(EFI_CONFIGURATION_TABLE) == 24, "Invalid EFI_CONFIGURATION_TABLE size");
+_Static_assert(sizeof(EFI_TABLE_HEADER) == 24, "Invalid EFI_TABLE_HEADER size");
 
 //EFIAPI, un poco molesto por su dependencia de la arquitectura y el tipo de compilador. Compilamos únicamente con GCC
 // EFIAPI para x86
@@ -193,7 +199,7 @@ typedef EFI_STATUS (EFIAPI *EFI_CREATE_EVENT) (
     EFI_EVENT           *Event
 );
 
-typedef EFI_STATUS (EFIAPI *EFI_CREATE_EVENT_EX) ( // Según la spec, faltan tres catalogados como OPTIONAL.
+typedef EFI_STATUS (EFIAPI *EFI_CREATE_EVENT_EX) (
     UINT32              Type,
     EFI_TPL             NotifyTpl,
     EFI_EVENT_NOTIFY    NotifyFunction,
@@ -201,6 +207,15 @@ typedef EFI_STATUS (EFIAPI *EFI_CREATE_EVENT_EX) ( // Según la spec, faltan tre
     const EFI_GUID      *EventGroup,
     EFI_EVENT           *Event
 );
+
+// EFI event Groups,
+#define EFI_EVENT_GROUP_EXIT_BOOT_SERVICES              {0x27abf055, 0xb1b8, 0x4c26, {0x80, 0x48, 0x74, 0x8f, 0x37, 0xba, 0xa2, 0xdf}}
+#define EFI_EVENT_GROUP_BEFORE_EXIT_BOOT_SERVICES       {0x8be0e274, 0x3970, 0x4b44, {0x80, 0xc5, 0x1a, 0xb9, 0x50, 0x2f, 0x3b, 0xfc}}
+#define EFI_EVENT_GROUP_MEMORY_MAP_CHANGE               {0x78bee926, 0x692f, 0x48fd, {0x9e, 0xdb, 0x01, 0x42, 0x2e, 0xf0, 0xd7, 0xab}}
+#define EFI_EVENT_GROUP_READY_TO_BOOT                   {0x7ce88fb3, 0x4bd7, 0x4679, {0x87, 0xa8, 0xa8, 0xd8, 0xde, 0xe5, 0x0d, 0x2b}}
+#define EFI_EVENT_GROUP_AFTER_READY_TO_BOOT             {0x3a2a00ad, 0x98b9, 0x4cdf, {0xa4, 0x78, 0x70, 0x27, 0x77, 0xf1, 0xc1, 0x0b}}
+#define EFI_EVENT_GROUP_RESET_SYSTEM                    {0x62da6a56, 0x13fb, 0x485a, {0xa8, 0xda, 0xa3, 0xdd, 0x79, 0x12, 0xcb, 0x6b}}
+#define EFI_EVENT_GROUP_VIRTUAL_ADDRESS_CHANGE          {0x13fa7698, 0xc831, 0x49c7, {0x87, 0xea, 0x8f, 0x43, 0xfc, 0xc2, 0x51, 0x96}}
 
 typedef EFI_STATUS (EFIAPI *EFI_CLOSE_EVENT) (
     EFI_EVENT   Event
@@ -229,9 +244,9 @@ typedef enum {
 }EFI_TIMER_DELAY;
 
 typedef EFI_STATUS (EFIAPI *EFI_SET_TIMER) (
-    EFI_EVENT           Event,
-    EFI_TIMER_DELAY     Type,
-    UINT64              TriggerTime
+    EFI_EVENT           Event,      //sizeof(EFI_EVENT) = 8
+    EFI_TIMER_DELAY     Type,       //sizeof(EFI_TIMER_DELAY) = 4
+    UINT64              TriggerTime 
 );
 
 
@@ -240,6 +255,9 @@ typedef EFI_STATUS (EFIAPI *EFI_SET_TIMER) (
 typedef enum {
     EFI_NATIVE_INTERFACE
 } EFI_INTERFACE_TYPE;
+
+_Static_assert(sizeof(EFI_TIMER_DELAY) == 4, "EFI_TIMER_DELAY must be 32 bits");
+_Static_assert(sizeof(EFI_INTERFACE_TYPE)==4, "EFI_INTERFACE_TYPE must be 32 bits");
 
 typedef EFI_STATUS (EFIAPI *EFI_INSTALL_PROTOCOL_INTERFACE) (
     EFI_HANDLE              *Handle,
@@ -271,6 +289,8 @@ typedef enum {
     ByRegisterNotify,
     ByProtocol
 } EFI_LOCATE_SEARCH_TYPE;
+
+_Static_assert(sizeof(EFI_LOCATE_SEARCH_TYPE) == 4, "EFI_LOCATE_SEARCH_TYPE must be 32 bits");
 
 typedef EFI_STATUS (EFIAPI *EFI_LOCATE_HANDLE) (
     EFI_LOCATE_SEARCH_TYPE      SearchType,
@@ -340,7 +360,7 @@ typedef EFI_STATUS (EFIAPI *EFI_LOCATE_DEVICE_PATH) (
 
 typedef EFI_STATUS (EFIAPI *EFI_CONNECT_CONTROLLER) (
     EFI_HANDLE                  ControllerHandle,
-    EFI_HANDLE                  *DriverImageHandle, //OPTIONAL, returned to NULL
+    EFI_HANDLE                  *DriverImageHandle, //OPTIONAL, Driver List terminated in NULL
     EFI_DEVICE_PATH_PROTOCOL    *RemainingDevicePath, //OPTIONAL
     BOOLEAN                     Recursive
 );
@@ -388,6 +408,9 @@ typedef EFI_STATUS (EFIAPI *EFI_IMAGE_LOAD) (
     UINTN                           SourceSize,
     EFI_HANDLE                      *ImageHandle
 );
+
+#define EFI_HII_PACKAGE_LIST_PROTOCOL_GUID {0x6a1ee763, 0xd47a, 0x43b4, {0xaa, 0xbe, 0xef, 0x1d, 0xe2, 0xab, 0x56, 0xfc}}
+//typedef EFI_HII_PACKAGE_LIST_HEADER *EFI_HII_PACKAGE_LIST_PROTOCOL; //Pendientes los Package Lists y Package Headers.
 
 typedef EFI_STATUS (EFIAPI *EFI_IMAGE_START) (
     EFI_HANDLE              ImageHandle,
@@ -449,8 +472,12 @@ typedef enum {
     EfiMemoryMappedIOPortSpace, // Los puertos, no sé si va en Virtual o se tira directamente con las direcciones reales.
     EfiPalCode,                 // Processor Abstraction Layer. Rara vez la usaré, pero tiene que estar, y ahí está
     EfiPersistentMemory,        // Otra memoria no volátil, esta vez para servidores.
+    EfiUnacceptedMemoryType,
     EfiMaxMemoryType,           // Un Guardia, marca el límite de EFI_MEMORY_TYPE, más alla de aquí no se asocia a nada real, ergo se ignora
 }EFI_MEMORY_TYPE;
+
+_Static_assert(sizeof(EFI_ALLOCATE_TYPE)== 4, "EFI_ALLOCATE_TYPE must be 32 bits");
+_Static_assert(sizeof(EFI_MEMORY_TYPE)== 4, "EFI_MEMORY_TYPE must be 32 bits");
 
 typedef struct {
     UINT32                  Type;           //Tipo de Memoria
@@ -458,8 +485,37 @@ typedef struct {
     EFI_PHYSICAL_ADDRESS    PhysicalStart;
     EFI_VIRTUAL_ADDRESS     VirtualStart;
     UINT64                  NumberOfPages;  //marca cuantas paginas de 4KB ocupa, luego no requiere de un VirtualEnd, por ejemplo
-    UINT64                  Attribute;      //Al parecer son para flags relacionados al caché y los permisos
+    UINT64                  Attribute;      //Bit Masks asociados a los permisos y capacidades de una región de la memoria concreta, que no tienen porqué ser los permisos actuales de dicha región
 }EFI_MEMORY_DESCRIPTOR;
+
+
+_Static_assert(sizeof(EFI_MEMORY_DESCRIPTOR) == 40, "Unexpected EFI_MEMORY_DESCRIPTOR size");
+_Static_assert(offsetof(EFI_MEMORY_DESCRIPTOR, PhysicalStart) == 8, "Invalid PhysiscalStart offset (EFI_MEMORY_DESCRIPTOR.PhysicalStart)");
+_Static_assert(offsetof(EFI_MEMORY_DESCRIPTOR, VirtualStart) == 16, "Invalid VirtualStart offset (EFI_MEMORY_DESCRIPTOR.VirtualStart)");
+_Static_assert(offsetof(EFI_MEMORY_DESCRIPTOR, NumberOfPages) == 24, "Invalid NumberOfPages offset (EFI_MEMORY_DESCRIPTOR.NumberOfPages)");
+_Static_assert(offsetof(EFI_MEMORY_DESCRIPTOR, Attribute) == 32, "Invalid Attribute offset (EFI_MEMORY_DESCRIPTOR.Attribute)");
+
+
+// Memory Descriptor Version
+#define EFI_MEMORY_DESCRIPTOR_VERSION 1
+
+// Memory Attribute Definitions
+#define EFI_MEMORY_UC              0x0000000000000001
+#define EFI_MEMORY_WC              0x0000000000000002
+#define EFI_MEMORY_WT              0x0000000000000004
+#define EFI_MEMORY_WB              0x0000000000000008
+#define EFI_MEMORY_UCE             0x0000000000000010
+#define EFI_MEMORY_WP              0x0000000000001000
+#define EFI_MEMORY_RP              0x0000000000002000
+#define EFI_MEMORY_XP              0x0000000000004000
+#define EFI_MEMORY_NV              0x0000000000008000
+#define EFI_MEMORY_MORE_RELIABLE   0x0000000000010000
+#define EFI_MEMORY_RO              0x0000000000020000 // Write-Protected Physical Memory protection attribute for UEFI 2.5+
+#define EFI_MEMORY_SP              0x0000000000040000
+#define EFI_MEMORY_CPU_CRYPTO      0x0000000000080000
+#define EFI_MEMORY_RUNTIME         0x8000000000000000
+#define EFI_MEMORY_ISA_VALID       0x4000000000000000
+#define EFI_MEMORY_ISA_MASK        0x0FFFF00000000000
 
 typedef EFI_STATUS (EFIAPI *EFI_ALLOCATE_PAGES) ( //Asignar Memoria de forma arbitraria
     EFI_ALLOCATE_TYPE       Type,
@@ -498,6 +554,8 @@ typedef EFI_STATUS (EFIAPI *EFI_FREE_POOL) ( //Liberar el Pool
 // Text Management
 typedef struct _EFI_SIMPLE_TEXT_INPUT_PROTOCOL EFI_SIMPLE_TEXT_INPUT_PROTOCOL;
 typedef struct _EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL;
+typedef struct _EFI_SIMPLE_TEXT_INPUT_EX_PROTOCOL EFI_SIMPLE_TEXT_INPUT_EX_PROTOCOL;
+typedef struct _EFI_SIMPLE_TEXT_OUTPUT_EX_PROTOCOL EFI_SIMPLE_TEXT_OUTPUT_EX_PROTOCOL;
 
 typedef struct {
     UINT16      ScanCode;
@@ -542,6 +600,113 @@ typedef EFI_STATUS (EFIAPI *EFI_TEXT_SET_ATTRIBUTE) (
     EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL     *This,
     UINTN                               Attribute
 );
+
+
+
+//Unicode Drawing Characters
+
+#define BOXDRAW_HORIZONTAL             0x2500
+#define BOXDRAW_VERTICAL               0x2502
+#define BOXDRAW_DOWN_RIGHT             0x250c
+#define BOXDRAW_DOWN_LEFT              0x2510
+#define BOXDRAW_UP_RIGHT               0x2514
+#define BOXDRAW_UP_LEFT                0x2518
+#define BOXDRAW_VERTICAL_RIGHT         0x251c
+#define BOXDRAW_VERTICAL_LEFT          0x2524
+#define BOXDRAW_DOWN_HORIZONTAL        0x252c
+#define BOXDRAW_UP_HORIZONTAL          0x2534
+#define BOXDRAW_VERTICAL_HORIZONTAL    0x253c
+
+#define BOXDRAW_DOUBLE_HORIZONTAL      0x2550
+#define BOXDRAW_DOUBLE_VERTICAL        0x2551
+#define BOXDRAW_DOWN_RIGHT_DOUBLE      0x2552
+#define BOXDRAW_DOWN_DOUBLE_RIGHT      0x2553
+#define BOXDRAW_DOUBLE_DOWN_RIGHT      0x2554
+#define BOXDRAW_DOWN_LEFT_DOUBLE       0x2555
+#define BOXDRAW_DOWN_DOUBLE_LEFT       0x2556
+#define BOXDRAW_DOUBLE_DOWN_LEFT       0x2557
+
+#define BOXDRAW_UP_RIGHT_DOUBLE        0x2558
+#define BOXDRAW_UP_DOUBLE_RIGHT        0x2559
+#define BOXDRAW_DOUBLE_UP_RIGHT        0x255a
+#define BOXDRAW_UP_LEFT_DOUBLE         0x255b
+#define BOXDRAW_UP_DOUBLE_LEFT         0x255c
+#define BOXDRAW_DOUBLE_UP_LEFT         0x255d
+
+#define BOXDRAW_VERTICAL_RIGHT_DOUBLE  0x255e
+#define BOXDRAW_VERTICAL_DOUBLE_RIGHT  0x255f
+#define BOXDRAW_DOUBLE_VERTICAL_RIGHT  0x2560
+
+#define BOXDRAW_VERTICAL_LEFT_DOUBLE   0x2561
+#define BOXDRAW_VERTICAL_DOUBLE_LEFT   0x2562
+#define BOXDRAW_DOUBLE_VERTICAL_LEFT   0x2563
+
+#define BOXDRAW_DOWN_HORIZONTAL_DOUBLE 0x2564
+#define BOXDRAW_DOWN_DOUBLE_HORIZONTAL 0x2565
+#define BOXDRAW_DOUBLE_DOWN_HORIZONTAL 0x2566
+
+#define BOXDRAW_UP_HORIZONTAL_DOUBLE   0x2567
+#define BOXDRAW_UP_DOUBLE_HORIZONTAL   0x2568
+#define BOXDRAW_DOUBLE_UP_HORIZONTAL   0x2569
+
+#define BOXDRAW_VERTICAL_HORIZONTAL_DOUBLE 0x256a
+#define BOXDRAW_VERTICAL_DOUBLE_HORIZONTAL 0x256b
+#define BOXDRAW_DOUBLE_VERTICAL_HORIZONTAL 0x256c
+
+//******************************************************
+// EFI Required Block Elements Code Chart
+//******************************************************
+
+#define BLOCKELEMENT_FULL_BLOCK        0x2588
+#define BLOCKELEMENT_LIGHT_SHADE       0x2591
+
+//******************************************************
+// EFI Required Geometric Shapes Code Chart
+//******************************************************
+
+#define GEOMETRICSHAPE_UP_TRIANGLE     0x25b2
+#define GEOMETRICSHAPE_RIGHT_TRIANGLE  0x25ba
+#define GEOMETRICSHAPE_DOWN_TRIANGLE   0x25bc
+#define GEOMETRICSHAPE_LEFT_TRIANGLE   0x25c4
+
+//******************************************************
+// EFI Required Arrow shapes
+//******************************************************
+
+#define ARROW_UP                       0x2191
+#define ARROW_DOWN                     0x2193
+
+// Colors
+
+#define EFI_BLACK                               0x00
+#define EFI_BLUE                                0x01
+#define EFI_GREEN                               0x02
+#define EFI_CYAN                                0x03
+#define EFI_RED                                 0x04
+#define EFI_MAGENTA                             0x05
+#define EFI_BROWN                               0x06
+#define EFI_LIGHTGRAY                           0x07
+#define EFI_BRIGHT                              0x08
+#define EFI_DARKGRAY                            (EFI_BLACK | EFI_BRIGHT)
+#define EFI_LIGHTBLUE                           0x09
+#define EFI_LIGHTGREEN                          0x0A
+#define EFI_LIGHTCYAN                           0x0B
+#define EFI_LIGHTRED                            0x0C
+#define EFI_LIGHTMAGENTA                        0x0D
+#define EFI_YELLOW                              0x0E
+#define EFI_WHITE                               0x0F 
+
+#define EFI_BACKGROUND_BLACK                    0x00 
+#define EFI_BACKGROUND_BLUE                     0x10
+#define EFI_BACKGROUND_GREEN                    0x20
+#define EFI_BACKGROUND_CYAN                     0x30
+#define EFI_BACKGROUND_RED                      0x40
+#define EFI_BACKGROUND_MAGENTA                  0x50
+#define EFI_BACKGROUND_BROWN                    0x60
+#define EFI_BACKGROUND_LIGHTGRAY                0x70
+
+#define EFI_TEXT_ATTR(Foreground, Background) ((Foreground) | ((Background) << 4))
+
 typedef EFI_STATUS (EFIAPI *EFI_TEXT_CLEAR_SCREEN) (
     EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL     *This
 );
@@ -582,24 +747,131 @@ typedef struct _EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL{
     SIMPLE_TEXT_OUTPUT_MODE             *Mode;
 } EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL;
 
+//Simple Extended Input & Output Protocol
+
+typedef UINT8 EFI_KEY_TOGGLE_STATE;
+
+typedef EFI_STATUS (EFIAPI *EFI_INPUT_RESET_EX) (
+    EFI_SIMPLE_TEXT_INPUT_EX_PROTOCOL   *This,
+    BOOLEAN                             ExtendedVerification
+);
+
+
+typedef struct {
+    UINT32                      KeyShiftState;
+    EFI_KEY_TOGGLE_STATE        KeyToggleState;    
+} EFI_KEY_STATE;
+
+#define EFI_SHIFT_STATE_VALID       0x80000000
+#define EFI_RIGHT_SHIFT_PRESSED     0x00000001
+#define EFI_LEFT_SHIFT_PRESSED      0x00000002
+#define EFI_RIGHT_CONTROL_PRESSED   0x00000004
+#define EFI_LEFT_CONTROL_PRESSED    0x00000008
+#define EFI_RIGHT_ALT_PRESSED       0x00000010
+#define EFI_LEFT_ALT_PRESSED        0x00000020
+#define EFI_RIGHT_LOGO_PRESSED      0x00000040
+#define EFI_LEFT_LOGO_PRESSED       0x00000080
+#define EFI_MENU_KEY_PRESSED        0x00000100
+#define EFI_SYS_REQ_PRESSED         0x00000200
+
+#define EFI_TOGGLE_STATE_VALID      0x80
+#define EFI_KEY_STATE_EXPOSED       0x40
+#define EFI_SCROLL_LOCK_ACTIVE      0x01
+#define EFI_NUM_LOCK_ACTIVE         0x02
+#define EFI_CAPS_LOCK_ACTIVE        0x04
+
+typedef struct {
+    EFI_INPUT_KEY   Key;
+    EFI_KEY_STATE   KeyState;
+} EFI_KEY_DATA;
+
+typedef EFI_STATUS (EFIAPI *EFI_INPUT_READ_KEY_EX) (
+    EFI_SIMPLE_TEXT_INPUT_EX_PROTOCOL   *This,
+    EFI_KEY_DATA                        *KeyData
+);
+
+
+
+
+
+
+
+
+#define EFI_SIMPLE_TEXT_INPUT_PROTOCOL_GUID     {0x387477c1,0x69c7,0x11d2, {0x8e,0x39,0x00,0xa0,0xc9,0x69,0x72,0x3b}}
+#define EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL_GUID    {0x387477c2,0x69c7,0x11d2, {0x8e,0x39,0x00,0xa0,0xc9,0x69,0x72,0x3b}}
+
+
+//Scan codes for EFI_SIMPLE_TEXT_INPUT_PROTOCOL
+#define SCAN_NULL           0x00
+#define SCAN_UP_ARROW       0x01
+#define SCAN_DOWN_ARROW     0x02
+#define SCAN_RIGHT_ARROW    0x03
+#define SCAN_LEFT_ARROW     0x04
+#define SCAN_HOME           0x05
+#define SCAN_END            0x06
+#define SCAN_INSERT         0x07
+#define SCAN_DELETE         0x08
+#define SCAN_PAGE_UP        0x09
+#define SCAN_PAGE_DOWN      0x0a
+#define SCAN_FUNC_1         0x0b
+#define SCAN_FUNC_2         0x0c
+#define SCAN_FUNC_3         0x0d
+#define SCAN_FUNC_4         0x0e
+#define SCAN_FUNC_5         0x0f
+#define SCAN_FUNC_6         0x10
+#define SCAN_FUNC_7         0x11
+#define SCAN_FUNC_8         0x12
+#define SCAN_FUNC_9         0x13
+#define SCAN_FUNC_10        0x14
+#define SCAN_ESCAPE         0x17
+
+//Scan Codes for EFI_SIMPLE_TEXT_INPUT_EX_PROTOCOL
+#define SCAN_FUNC_11        0x15
+#define SCAN_FUNC_12        0x16
+#define SCAN_PAUSE          0x48
+#define SCAN_FUNC_13        0x68
+#define SCAN_FUNC_14        0x69
+#define SCAN_FUNC_15        0x6a
+#define SCAN_FUNC_16        0x6b
+#define SCAN_FUNC_17        0x6c
+#define SCAN_FUNC_18        0x6d
+#define SCAN_FUNC_19        0x6e
+#define SCAN_FUNC_20        0x6f
+#define SCAN_FUNC_21        0x70
+#define SCAN_FUNC_22        0x71
+#define SCAN_FUNC_23        0x72
+#define SCAN_FUNC_24        0x73
+#define SCAN_MUTE           0x7f
+#define SCAN_VOLUME_UP      0x80
+#define SCAN_VOLUME_DOWN    0x81
+#define SCAN_BRIGHT_UP      0x100
+#define SCAN_BRIGHT_DOWN    0x101
+#define SCAN_SUSPEND        0x102
+#define SCAN_HIBERNATE      0x103
+#define SCAN_TOGGLE_DISP    0x104
+#define SCAN_EJECT          0x106   
 
 
 //Exit Services
+
 
 typedef EFI_STATUS (EFIAPI *EFI_EXIT) (
     EFI_HANDLE          ImageHandle,
     EFI_STATUS          ExitStatus,
     UINTN               ExitDataSize,
-    CHAR16              *ExitData //OPTIONAL; returned to NULL
+    CHAR16              *ExitData //OPTIONAL
 );
-typedef EFI_STATUS (EFIAPI *EFI_EXIT_BOOT_SERVICES) (
+
+
+typedef EFI_STATUS (EFIAPI *EFI_EXIT_BOOT_SERVICES) ( 
     EFI_HANDLE      ImageHandle,
     UINTN           MapKey
 );
 
 
+//
 //Runtime Services
-
+//
 
 //Time Services
 typedef struct {
@@ -607,11 +879,11 @@ typedef struct {
     UINT8           Month;      //1-12
     UINT8           Day;        //1-31
     UINT8           Hour;       //0-23
-    UINT8           Minute;     //0-60
-    UINT8           Second;     //0-60
+    UINT8           Minute;     //0-59
+    UINT8           Second;     //0-59
     UINT8           Pad1;
     UINT32          Nanosecond; //0-999.999.999
-    INT16           TimeZone;   //-1440 to 1440 or 2407
+    INT16           TimeZone;   //-1440 to 1440 or 2047
     UINT8           Daylight;
     UINT8           Pad2;
 } EFI_TIME;
@@ -654,6 +926,8 @@ typedef EFI_STATUS (EFIAPI *EFI_CONVERT_POINTER) (
     UINTN                       DebugDisposition,
     VOID                        **Address
 );
+
+#define EFI_OPTIONAL_PTR            0x00000001
 
 //Variable Services
 typedef EFI_STATUS (EFIAPI *EFI_GET_VARIABLE) (
@@ -700,6 +974,9 @@ typedef enum {
     EfiResetShutdown,
     EfiResetPlatformSpecific
 } EFI_RESET_TYPE;
+
+_Static_assert(sizeof(EFI_RESET_TYPE) == 4, "EFI_RESET_TYPE must be 32 bits");
+
 typedef VOID (EFIAPI *EFI_RESET_SYSTEM) (
     EFI_RESET_TYPE          ResetType,
     EFI_STATUS              ResetStatus,
@@ -867,8 +1144,62 @@ typedef struct {
     EFI_CREATE_EVENT_EX                             CreateEventEx;
 }EFI_BOOT_SERVICES;
 
+
+// Static Verifications:
+
+_Static_assert(sizeof(VOID *) == 8, "Pointers must be 64 bits");
+_Static_assert(sizeof(EFI_TABLE_HEADER) == 24, "Invalid EFI_TABLE_HEADER size");
+_Static_assert(sizeof(EFI_BOOT_SERVICES) == 376, "Invalid EFI_BOOT_SERVICES size"); // Catastrophic
+#define EFI_ASSERT_BOOT_OFFSET(Field, Expected) _Static_assert(offsetof(EFI_BOOT_SERVICES, Field) == Expected, "Invalid EFI_BOOT_SERVICES offset from member: " #Field)
+
+EFI_ASSERT_BOOT_OFFSET(Hdr, 0);
+EFI_ASSERT_BOOT_OFFSET(RaiseTPL, 24);
+EFI_ASSERT_BOOT_OFFSET(RestoreTPL, 32);
+EFI_ASSERT_BOOT_OFFSET(AllocatePages, 40);
+EFI_ASSERT_BOOT_OFFSET(FreePages, 48);
+EFI_ASSERT_BOOT_OFFSET(GetMemoryMap, 56);
+EFI_ASSERT_BOOT_OFFSET(AllocatePool, 64);
+EFI_ASSERT_BOOT_OFFSET(FreePool, 72);
+EFI_ASSERT_BOOT_OFFSET(CreateEvent, 80);
+EFI_ASSERT_BOOT_OFFSET(SetTimer, 88);
+EFI_ASSERT_BOOT_OFFSET(WaitForEvent, 96);
+EFI_ASSERT_BOOT_OFFSET(SignalEvent, 104);
+EFI_ASSERT_BOOT_OFFSET(CloseEvent, 112);
+EFI_ASSERT_BOOT_OFFSET(CheckEvent, 120);
+EFI_ASSERT_BOOT_OFFSET(InstallProtocolInterface, 128);
+EFI_ASSERT_BOOT_OFFSET(ReinstallProtocolInterface, 136);
+EFI_ASSERT_BOOT_OFFSET(UninstallProtocolInterface, 144);
+EFI_ASSERT_BOOT_OFFSET(HandleProtocol, 152);
+EFI_ASSERT_BOOT_OFFSET(Reserved, 160);
+EFI_ASSERT_BOOT_OFFSET(RegisterProtocolNotify, 168);
+EFI_ASSERT_BOOT_OFFSET(LocateHandle, 176);
+EFI_ASSERT_BOOT_OFFSET(LocateDevicePath, 184);
+EFI_ASSERT_BOOT_OFFSET(InstallConfigurationTable, 192);
+EFI_ASSERT_BOOT_OFFSET(LoadImage, 200);
+EFI_ASSERT_BOOT_OFFSET(StartImage, 208);
+EFI_ASSERT_BOOT_OFFSET(Exit, 216);
+EFI_ASSERT_BOOT_OFFSET(UnloadImage, 224);
+EFI_ASSERT_BOOT_OFFSET(ExitBootServices, 232);
+EFI_ASSERT_BOOT_OFFSET(GetNextMonotonicCount, 240);
+EFI_ASSERT_BOOT_OFFSET(Stall, 248);
+EFI_ASSERT_BOOT_OFFSET(SetWatchdogTimer, 256);
+EFI_ASSERT_BOOT_OFFSET(ConnectController, 264);
+EFI_ASSERT_BOOT_OFFSET(DisconnectController, 272);
+EFI_ASSERT_BOOT_OFFSET(OpenProtocol, 280);
+EFI_ASSERT_BOOT_OFFSET(CloseProtocol, 288);
+EFI_ASSERT_BOOT_OFFSET(OpenProtocolInformation, 296);
+EFI_ASSERT_BOOT_OFFSET(ProtocolsPerHandle, 304);
+EFI_ASSERT_BOOT_OFFSET(LocateHandleBuffer, 312);
+EFI_ASSERT_BOOT_OFFSET(LocateProtocol, 320);
+EFI_ASSERT_BOOT_OFFSET(InstallMultipleProtocolInterfaces, 328);
+EFI_ASSERT_BOOT_OFFSET(UninstallMultipleProtocolInterfaces, 336);
+EFI_ASSERT_BOOT_OFFSET(CalculateCrc32, 344);
+EFI_ASSERT_BOOT_OFFSET(CopyMem, 352);
+EFI_ASSERT_BOOT_OFFSET(SetMem, 360);
+EFI_ASSERT_BOOT_OFFSET(CreateEventEx, 368);
+
 typedef struct {
-    EFI_TABLE_HEADER                    Hdr;
+    EFI_TABLE_HEADER                    Hdr; 
 
     //Time Services
 
@@ -903,6 +1234,26 @@ typedef struct {
     EFI_QUERY_VARIABLE_INFO             QueryVariableInfo;
 } EFI_RUNTIME_SERVICES;
 
+_Static_assert(sizeof(EFI_RUNTIME_SERVICES) == 136, "Invalid EFI_RUNTIME_SERVICES size");
+
+#define EFI_ASSERT_RUNTIME_OFFSET(Field, Expected) _Static_assert(offsetof(EFI_RUNTIME_SERVICES, Field) == Expected, "Invalid EFI_RUNTIME_SERVICES offset from member: " #Field)
+
+EFI_ASSERT_RUNTIME_OFFSET(Hdr, 0);
+EFI_ASSERT_RUNTIME_OFFSET(GetTime, 24);
+EFI_ASSERT_RUNTIME_OFFSET(SetTime, 32);
+EFI_ASSERT_RUNTIME_OFFSET(GetWakeupTime, 40);
+EFI_ASSERT_RUNTIME_OFFSET(SetWakeupTime, 48);
+EFI_ASSERT_RUNTIME_OFFSET(SetVirtualAddressMap, 56);
+EFI_ASSERT_RUNTIME_OFFSET(ConvertPointer, 64);
+EFI_ASSERT_RUNTIME_OFFSET(GetVariable, 72);
+EFI_ASSERT_RUNTIME_OFFSET(GetNextVariableName, 80);
+EFI_ASSERT_RUNTIME_OFFSET(SetVariable, 88);
+EFI_ASSERT_RUNTIME_OFFSET(GetNextHighMonotonicCount, 96);
+EFI_ASSERT_RUNTIME_OFFSET(ResetSystem, 104);
+EFI_ASSERT_RUNTIME_OFFSET(UpdateCapsule, 112);
+EFI_ASSERT_RUNTIME_OFFSET(QueryCapsuleCapabilities, 120);
+EFI_ASSERT_RUNTIME_OFFSET(QueryVariableInfo, 128);
+
 typedef struct {
     EFI_TABLE_HEADER                    Hdr;
     CHAR16                              *FirmwareVendor;
@@ -919,8 +1270,36 @@ typedef struct {
     EFI_CONFIGURATION_TABLE             *ConfigurationTable;
 }EFI_SYSTEM_TABLE;
 
+_Static_assert(sizeof(EFI_SYSTEM_TABLE) == 120, "Invalid EFI_SYSTEM_TABLE size");
+#define EFI_ASSERT_SYSTEM_OFFSET(Field, Expected) _Static_assert(offsetof(EFI_SYSTEM_TABLE, Field) == Expected, "Invalid EFI_SYSTEM_TABLE offset: " #Field)
+
+EFI_ASSERT_SYSTEM_OFFSET(Hdr, 0);
+EFI_ASSERT_SYSTEM_OFFSET(FirmwareVendor, 24);
+EFI_ASSERT_SYSTEM_OFFSET(FirmwareRevision, 32);
+EFI_ASSERT_SYSTEM_OFFSET(ConsoleInHandle, 40);
+EFI_ASSERT_SYSTEM_OFFSET(ConIn, 48);
+EFI_ASSERT_SYSTEM_OFFSET(ConsoleOutHandle, 56);
+EFI_ASSERT_SYSTEM_OFFSET(ConOut, 64);
+EFI_ASSERT_SYSTEM_OFFSET(StandardErrorHandle, 72);
+EFI_ASSERT_SYSTEM_OFFSET(StdErr, 80);
+EFI_ASSERT_SYSTEM_OFFSET(RuntimeServices, 88);
+EFI_ASSERT_SYSTEM_OFFSET(BootServices, 96);
+EFI_ASSERT_SYSTEM_OFFSET(NumberOfTableEntries, 104);
+EFI_ASSERT_SYSTEM_OFFSET(ConfigurationTable, 112);
+
+#define EFI_BOOT_SERVICES_SIGNATURE     0x56524553544F4F42
+#define EFI_SYSTEM_TABLE_SIGNATURE      0x5453595320494249
+#define EFI_RUNTIME_SERVICES_SIGNATURE  0x56524553544e5552
+
+#define EFI_SYSTEM_TABLE_REVISION  ((2<<16) | (100))
+
+#define EFI_SPECIFICATION_VERSION       EFI_SYSTEM_TABLE_REVISION
+#define EFI_BOOT_SERVICES_REVISION      EFI_SPECIFICATION_VERSION
+#define EFI_RUNTIME_SERVICES_REVISION   EFI_SPECIFICATION_VERSION
+
 typedef EFI_STATUS (EFIAPI *EFI_IMAGE_ENTRY_POINT) (
     EFI_HANDLE              ImageHandle,
     EFI_SYSTEM_TABLE        *SystemTable
 );
+
 #endif
