@@ -790,16 +790,41 @@ typedef EFI_STATUS (EFIAPI *EFI_INPUT_READ_KEY_EX) (
     EFI_KEY_DATA                        *KeyData
 );
 
+typedef EFI_STATUS (EFIAPI *EFI_SET_STATE) (
+    EFI_SIMPLE_TEXT_INPUT_EX_PROTOCOL   *This,
+    EFI_KEY_TOGGLE_STATE                *KeyToggleState
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_KEY_NOTIFY_FUNCTION) (
+    EFI_KEY_DATA                        *KeyData
+);
 
 
+typedef EFI_STATUS (EFIAPI *EFI_REGISTER_KEYSTROKE_NOTIFY) (
+    EFI_SIMPLE_TEXT_INPUT_EX_PROTOCOL   *This,
+    EFI_KEY_DATA                        *KeyData,
+    EFI_KEY_NOTIFY_FUNCTION             KeyNotificationFunction,
+    VOID                                **NotifyHandle
+);
 
+typedef EFI_STATUS (EFIAPI *EFI_UNREGISTER_KEYSTROKE_NOTIFY) (
+    EFI_SIMPLE_TEXT_INPUT_EX_PROTOCOL   *This,
+    VOID                                *NotificationHandle
+);
 
-
+typedef struct _EFI_SIMPLE_TEXT_INPUT_EX_PROTOCOL {
+    EFI_INPUT_RESET_EX                  Reset;
+    EFI_INPUT_READ_KEY_EX               ReadKeyStrokeEx;
+    EFI_EVENT                           WaitForEventEx;
+    EFI_SET_STATE                       SetState;
+    EFI_REGISTER_KEYSTROKE_NOTIFY       RegisterKeyNotify;
+    EFI_UNREGISTER_KEYSTROKE_NOTIFY     UnregisterKeyNotify;
+} EFI_SIMPLE_TEXT_INPUT_EX_PROTOCOL;
 
 
 #define EFI_SIMPLE_TEXT_INPUT_PROTOCOL_GUID     {0x387477c1,0x69c7,0x11d2, {0x8e,0x39,0x00,0xa0,0xc9,0x69,0x72,0x3b}}
 #define EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL_GUID    {0x387477c2,0x69c7,0x11d2, {0x8e,0x39,0x00,0xa0,0xc9,0x69,0x72,0x3b}}
-
+#define EFI_SIMPLE_TEXT_INPUT_EX_PROTOCOL_GUID  {0xdd9e7534,0x7762,0x4698, {0x8c,0x14,0xf5,0x85,0x17,0xa6,0x25,0xaa}}
 
 //Scan codes for EFI_SIMPLE_TEXT_INPUT_PROTOCOL
 #define SCAN_NULL           0x00
@@ -851,6 +876,87 @@ typedef EFI_STATUS (EFIAPI *EFI_INPUT_READ_KEY_EX) (
 #define SCAN_TOGGLE_DISP    0x104
 #define SCAN_EJECT          0x106   
 
+// Pointer Protocols
+
+typedef struct _EFI_SIMPLE_POINTER_PROTOCOL EFI_SIMPLE_POINTER_PROTOCOL;
+typedef struct _EFI_ABSOLUTE_POINTER_PROTOCOL EFI_ABSOLUTE_POINTER_PROTOCOL;
+
+typedef struct {
+    UINT64              ResolutionX;
+    UINT64              ResolutionY;
+    UINT64              ResolutionZ;
+    BOOLEAN             LeftButton;
+    BOOLEAN             RightButton;
+} EFI_SIMPLE_POINTER_MODE;
+
+typedef EFI_STATUS (EFIAPI *EFI_SIMPLE_POINTER_RESET) (
+    EFI_SIMPLE_POINTER_PROTOCOL     *This,
+    BOOLEAN                         ExtendedVerification
+);
+
+typedef struct {
+    INT32               RelativeMovementX;
+    INT32               RelativeMovementY;
+    INT32               RelativeMovementZ;
+    BOOLEAN             LeftButton;
+    BOOLEAN             RightButton;
+} EFI_SIMPLE_POINTER_STATE;
+
+typedef EFI_STATUS (EFIAPI *EFI_SIMPLE_POINTER_GET_STATE) (
+    EFI_SIMPLE_POINTER_PROTOCOL     *This,
+    EFI_SIMPLE_POINTER_STATE        *State
+);
+
+
+typedef struct _EFI_SIMPLE_POINTER_PROTOCOL {
+    EFI_SIMPLE_POINTER_RESET            Reset;
+    EFI_SIMPLE_POINTER_GET_STATE        GetState;
+    EFI_EVENT                           WaitForInput;
+    EFI_SIMPLE_INPUT_MODE               *Mode;
+} EFI_SIMPLE_POINTER_PROTOCOL;
+
+typedef struct {
+    UINT64          AbsoluteMinX;
+    UINT64          AbsoluteMinY;
+    UINT64          AbsoluteMinZ;
+    UINT64          AbsoluteMaxX;
+    UINT64          AbsoluteMaxY;
+    UINT64          AbsoluteMaxZ;
+    UINT32          Attributes;
+} EFI_ABSOLUTE_POINTER_MODE;
+
+#define EFI_ABSP_SupportsAltActive     0x00000001
+#define EFI_ABSP_SupportsPressureAsZ   0x00000002
+
+typedef EFI_STATUS (EFIAPI *EFI_ABSOLUTE_POINTER_RESET) (
+    EFI_ABSOLUTE_POINTER_PROTOCOL       *This,
+    BOOLEAN                             ExtendedVerification
+);
+
+typedef struct {
+    UINT64          CurrentX;
+    UINT64          CurrentY;
+    UINT64          CurrentZ;
+    UINT32          AttributeButtons;
+} EFI_ABSOLUTE_POINTER_STATE;
+
+#define EFI_ABSP_TouchActive     0x00000001
+#define EFI_ABS_AltActive        0x00000002
+
+typedef EFI_STATUS (EFIAPI *EFI_ABSOLUTE_POINTER_GET_STATE) (
+    EFI_ABSOLUTE_POINTER_PROTOCOL       *This,
+    EFI_ABSOLUTE_POINTER_STATE          *State
+);
+
+typedef struct _EFI_ABSOLUTE_POINTER_PROTOCOL {
+    EFI_ABSOLUTE_POINTER_RESET          Reset;
+    EFI_ABSOLUTE_POINTER_GET_STATE      GetState;
+    EFI_EVENT                           WaitForInput;
+    EFI_ABSOLUTE_POINTER_MODE           *Mode;
+} EFI_ABSOLUTE_POINTER_PROTOCOL;
+
+#define EFI_SIMPLE_POINTER_PROTOCOL_GUID        {0x31878c87,0xb75,0x11d5, {0x9a,0x4f,0x00,0x90,0x27,0x3f,0xc1,0x4d}}
+#define EFI_ABSOLUTE_POINTER_PROTOCOL_GUID      {0x8D59D32B,0xC655,0x4AE9,{0x9B,0x15,0xF2,0x59,0x04,0x99,0x2A,0x43}}
 
 //Exit Services
 
