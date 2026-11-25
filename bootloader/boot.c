@@ -18,15 +18,13 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
     Realizamos Primero una prueba de Texto Simple.
     Con ella revisamos si imprime en Pantalla y si se muestran caracteres.
     */
-
-    if (SystemTable->ConOut == NULL || SystemTable->ConOut->OutputString == NULL) { // Caso especial, puntero nulo.
-        return EFI_INVALID_PARAMETER;
+    EFI_STATUS Status;
+    Status = TauInit(SystemTable);
+    if (EFI_ERROR(Status)) {
+        return Status;
     }
-    EFI_STATUS Status = SystemTable->ConOut->OutputString(
-        SystemTable->ConOut, u"Hello, World!\r\n Welcome to TauBoot, the official bootloader for Taumiel Operative System (Also known as TaumielOS)!\r\n"
-    );
+    Status = TauPrint(u"Hello, World!\r\n Welcome to TauBoot, the official bootloader for Taumiel Operative System (Also known as TaumielOS)!\r\n");
     
-
     if (EFI_ERROR(Status)) {
         return Status;
     }

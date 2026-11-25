@@ -1,4 +1,4 @@
-//Versión Pre-Alpha 0.0.1.0 Todavía le falta pero ya es algo. PD: decidan ustedes que nombre le damos a este OS, para crear un repo en git
+//Versión Pre-Alpha 0.0.1.3 Todavía le falta pero ya es algo. PD: decidan ustedes que nombre le damos a este OS, para crear un repo en git
 #ifndef BOOT_FLAG //garantiza que boot.h solo se compile una sola vez (Al parecer se puede compilar varias veces el mismo archivo)
 #define BOOT_FLAG 
 #include <stdint.h> //Librería con tipos de datos de tamaño fijo
@@ -555,7 +555,6 @@ typedef EFI_STATUS (EFIAPI *EFI_FREE_POOL) ( //Liberar el Pool
 typedef struct _EFI_SIMPLE_TEXT_INPUT_PROTOCOL EFI_SIMPLE_TEXT_INPUT_PROTOCOL;
 typedef struct _EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL;
 typedef struct _EFI_SIMPLE_TEXT_INPUT_EX_PROTOCOL EFI_SIMPLE_TEXT_INPUT_EX_PROTOCOL;
-typedef struct _EFI_SIMPLE_TEXT_OUTPUT_EX_PROTOCOL EFI_SIMPLE_TEXT_OUTPUT_EX_PROTOCOL;
 
 typedef struct {
     UINT16      ScanCode;
@@ -815,7 +814,7 @@ typedef EFI_STATUS (EFIAPI *EFI_UNREGISTER_KEYSTROKE_NOTIFY) (
 typedef struct _EFI_SIMPLE_TEXT_INPUT_EX_PROTOCOL {
     EFI_INPUT_RESET_EX                  Reset;
     EFI_INPUT_READ_KEY_EX               ReadKeyStrokeEx;
-    EFI_EVENT                           WaitForEventEx;
+    EFI_EVENT                           WaitForKeyEx;
     EFI_SET_STATE                       SetState;
     EFI_REGISTER_KEYSTROKE_NOTIFY       RegisterKeyNotify;
     EFI_UNREGISTER_KEYSTROKE_NOTIFY     UnregisterKeyNotify;
@@ -874,6 +873,7 @@ typedef struct _EFI_SIMPLE_TEXT_INPUT_EX_PROTOCOL {
 #define SCAN_SUSPEND        0x102
 #define SCAN_HIBERNATE      0x103
 #define SCAN_TOGGLE_DISP    0x104
+#define SCAN_RECOVERY       0x105
 #define SCAN_EJECT          0x106   
 
 // Pointer Protocols
@@ -912,7 +912,7 @@ typedef struct _EFI_SIMPLE_POINTER_PROTOCOL {
     EFI_SIMPLE_POINTER_RESET            Reset;
     EFI_SIMPLE_POINTER_GET_STATE        GetState;
     EFI_EVENT                           WaitForInput;
-    EFI_SIMPLE_INPUT_MODE               *Mode;
+    EFI_SIMPLE_POINTER_MODE             *Mode;
 } EFI_SIMPLE_POINTER_PROTOCOL;
 
 typedef struct {
@@ -937,7 +937,7 @@ typedef struct {
     UINT64          CurrentX;
     UINT64          CurrentY;
     UINT64          CurrentZ;
-    UINT32          AttributeButtons;
+    UINT32          ActiveButtons;
 } EFI_ABSOLUTE_POINTER_STATE;
 
 #define EFI_ABSP_TouchActive     0x00000001
@@ -957,6 +957,673 @@ typedef struct _EFI_ABSOLUTE_POINTER_PROTOCOL {
 
 #define EFI_SIMPLE_POINTER_PROTOCOL_GUID        {0x31878c87,0xb75,0x11d5, {0x9a,0x4f,0x00,0x90,0x27,0x3f,0xc1,0x4d}}
 #define EFI_ABSOLUTE_POINTER_PROTOCOL_GUID      {0x8D59D32B,0xC655,0x4AE9,{0x9B,0x15,0xF2,0x59,0x04,0x99,0x2A,0x43}}
+
+//Serial IO Protocols
+
+typedef struct _EFI_SERIAL_IO_PROTOCOL EFI_SERIAL_IO_PROTOCOL;
+
+
+typedef struct {
+    UINT32      ControlMask;
+    // current Attributes
+    UINT32      TimeOut;
+    UINT64      BaudRate;
+    UINT32      ReceiveFifoDepth;
+    UINT32      DataBits;
+    UINT32      Parity;
+    UINT32      StopBits;
+} SERIAL_IO_MODE;
+
+typedef enum {
+    DefaultParity,
+    NoParity,
+    EvenParity,
+    OddParity,
+    MarkParity,
+    SpaceParity
+} EFI_PARITY_TYPE;
+
+typedef enum {
+    DefaultStopBits,
+    OneStopBit,         //1 stop bit
+    OneFiveStopBits,    //1.5 stop bits
+    TwoStopBits         //2 stop bits
+} EFI_STOP_BITS_TYPE;
+
+typedef EFI_STATUS (EFIAPI *EFI_SERIAL_RESET) (
+    EFI_SERIAL_IO_PROTOCOL          *This
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_SERIAL_SET_ATTRIBUTES) (
+    EFI_SERIAL_IO_PROTOCOL          *This,
+    UINT64                          BaudRate,
+    UINT32                          ReceiveFifoDepth,
+    UINT32                          TimeOut,
+    EFI_PARITY_TYPE                 Parity,
+    UINT8                           DataBits,
+    EFI_STOP_BITS_TYPE              StopBits
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_SERIAL_SET_CONTROL_BITS) (
+    EFI_SERIAL_IO_PROTOCOL          *This,
+    UINT32                          Control
+);
+
+
+// Control Bits
+
+#define EFI_SERIAL_CLEAR_TO_SEND                0x0010
+#define EFI_SERIAL_DATA_SET_READY               0x0020
+#define EFI_SERIAL_RING_INDICATE                0x0040
+#define EFI_SERIAL_CARRIER_DETECT               0x0080
+#define EFI_SERIAL_REQUEST_TO_SEND              0x0002
+#define EFI_SERIAL_DATA_TERMINAL_READY          0x0001
+#define EFI_SERIAL_INPUT_BUFFER_EMPTY           0x0100
+#define EFI_SERIAL_OUTPUT_BUFFER_EMPTY          0x0200
+#define EFI_SERIAL_HARDWARE_LOOPBACK_ENABLE     0x1000
+#define EFI_SERIAL_SOFTWARE_LOOPBACK_ENABLE     0x2000
+#define EFI_SERIAL_HARDWARE_FLOW_CONTROL_ENABLE 0x4000
+
+typedef EFI_STATUS (EFIAPI *EFI_SERIAL_GET_CONTROL_BITS) (
+    EFI_SERIAL_IO_PROTOCOL          *This,
+    UINT32                          *Control
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_SERIAL_WRITE) (
+    EFI_SERIAL_IO_PROTOCOL          *This,
+    UINTN                           *BufferSize,
+    VOID                            *Buffer
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_SERIAL_READ) (
+    EFI_SERIAL_IO_PROTOCOL          *This,
+    UINTN                           *BufferSize,
+    VOID                            *Buffer
+);
+
+typedef struct _EFI_SERIAL_IO_PROTOCOL {
+    UINT32                          Revision;
+    EFI_SERIAL_RESET                Reset;
+    EFI_SERIAL_SET_ATTRIBUTES       SetAttributes;
+    EFI_SERIAL_SET_CONTROL_BITS     SetControl;
+    EFI_SERIAL_GET_CONTROL_BITS     GetControl;
+    EFI_SERIAL_WRITE                Write;
+    EFI_SERIAL_READ                 Read;
+    SERIAL_IO_MODE                  *Mode;
+    const EFI_GUID                  *DeviceTypeGuid;
+} EFI_SERIAL_IO_PROTOCOL;
+
+
+#define EFI_SERIAL_IO_PROTOCOL_GUID             {0xBB25CF6F,0xF1D4,0x11D2, {0x9a,0x0c,0x00,0x90,0x27,0x3f,0xc1,0xfd}}
+#define EFI_SERIAL_TERMINAL_DEVICE_TYPE_GUID    {0x6ad9a60f,0x5815,0x4c7c, {0x8a,0x10,0x50,0x53,0xd2,0xbf,0x7a,0x1b}}
+
+#define EFI_SERIAL_IO_PROTOCOL_REVISION      0x00010000
+#define EFI_SERIAL_IO_PROTOCOL_REVISION1p1   0x00010001
+
+_Static_assert(sizeof(SERIAL_IO_MODE) == 32, "Invalid Data Size: SERIAL_IO_MODE");
+_Static_assert(sizeof(EFI_SERIAL_IO_PROTOCOL) == 72, "Invalid Data Size: EFI_SERIAL_IO_PROTOCOL");
+
+
+//
+//USB HC Protocol & USB I/O
+//
+
+typedef struct _EFI_USB2_HC_PROTOCOL EFI_USB2_HC_PROTOCOL;
+typedef struct _EFI_USB_IO_PROTOCOL EFI_USB_IO_PROTOCOL;
+
+
+typedef EFI_STATUS (EFIAPI *EFI_USB2_HC_PROTOCOL_GET_CAPABILITY) (
+    EFI_USB2_HC_PROTOCOL                    *This,
+    UINT8                                   *MaxSpeed,
+    UINT8                                   *PortNumber,
+    UINT8                                   *Is64BitCapable
+);
+
+#define EFI_USB_SPEED_FULL    0x0000
+#define EFI_USB_SPEED_LOW     0x0001
+#define EFI_USB_SPEED_HIGH    0x0002
+#define EFI_USB_SPEED_SUPER   0x0003
+
+typedef EFI_STATUS (EFIAPI *EFI_USB2_HC_PROTOCOL_RESET) (
+    EFI_USB2_HC_PROTOCOL                    *This,
+    UINT16                                  Attributes
+);
+
+#define EFI_USB_HC_RESET_GLOBAL              0x0001
+#define EFI_USB_HC_RESET_HOST_CONTROLLER     0x0002
+#define EFI_USB_HC_RESET_GLOBAL_WITH_DEBUG   0x0004
+#define EFI_USB_HC_RESET_HOST_WITH_DEBUG     0x0008
+
+typedef enum {
+    EfiUsbHcStateHalt,
+    EfiUsbHcStateOperational,
+    EfiUsbHcStateSuspend,
+    EfiUsbHcStateMaximum
+} EFI_USB_HC_STATE;
+
+typedef EFI_STATUS (EFIAPI *EFI_USB2_HC_PROTOCOL_GET_STATE) (
+    EFI_USB2_HC_PROTOCOL                    *This,
+    EFI_USB_HC_STATE                        *State
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_USB2_HC_PROTOCOL_SET_STATE) (
+    EFI_USB2_HC_PROTOCOL                    *This,
+    EFI_USB_HC_STATE                        State
+);
+
+
+typedef struct {
+  UINT8                    TranslatorHubAddress;
+  UINT8                    TranslatorPortNumber;
+ } EFI_USB2_HC_TRANSACTION_TRANSLATOR;
+
+typedef enum {
+    EfiUsbDataIn,
+    EfiUsbDataOut,
+    EfiUsbNoData
+} EFI_USB_DATA_DIRECTION;
+
+// Error code for USB transfer Results
+
+#define EFI_USB_NOERROR                     0x0000
+#define EFI_USB_ERR_NOTEXECUTE              0x0001
+#define EFI_USB_ERR_STALL                   0x0002
+#define EFI_USB_ERR_BUFFER                  0x0004
+#define EFI_USB_ERR_BABBLE                  0x0008
+#define EFI_USB_ERR_NAK                     0x0010
+#define EFI_USB_ERR_CRC                     0x0020
+#define EFI_USB_ERR_TIMEOUT                 0x0040
+#define EFI_USB_ERR_BITSTUFF                0x0080
+#define EFI_USB_ERR_SYSTEM                  0x0100
+
+typedef struct {
+    UINT8                                   RequestType;
+    UINT8                                   Request;
+    UINT16                                  Value;
+    UINT16                                  Index;
+    UINT16                                  Length;
+} EFI_USB_DEVICE_REQUEST;
+
+typedef EFI_STATUS (EFIAPI *EFI_USB2_HC_PROTOCOL_CONTROL_TRANSFER) (
+    EFI_USB2_HC_PROTOCOL                    *This,
+    UINT8                                   DeviceAddress,
+    UINT8                                   DeviceSpeed,
+    UINT8                                   MaximumPacketLength,
+    EFI_USB_DEVICE_REQUEST                  *Request,
+    EFI_USB_DATA_DIRECTION                  TransferDirection,
+    VOID                                    *Data,
+    UINTN                                   *DataLength,
+    UINTN                                   TimeOut,
+    EFI_USB2_HC_TRANSACTION_TRANSLATOR      *Translator,
+    UINT32                                  *TransferResult
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_USB2_HC_PROTOCOL_BULK_TRANSFER) (
+    EFI_USB2_HC_PROTOCOL                    *This,
+    UINT8                                   DeviceAddress,
+    UINT8                                   EndPointAddress,
+    UINT8                                   DeviceSpeed,
+    UINTN                                   MaximumPacketLength,
+    UINT8                                   DataBuffersNumber,
+    VOID                                    *Data[EFI_USB_MAX_BULK_BUFFER_NUM],
+    UINTN                                   *DataLength,
+    UINT8                                   *DataToggle,
+    UINTN                                   TimeOut,
+    EFI_USB2_HC_TRANSACTION_TRANSLATOR      *Translator,
+    UINT32                                  *TransferResult
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_USB2_HC_PROTOCOL_ASYNC_INTERRUPT_TRANSFER) (
+    EFI_USB2_HC_PROTOCOL                    *This,
+    UINT8                                   DeviceAddress,
+    UINT8                                   EndPointAddress,
+    UINT8                                   DeviceSpeed,
+    UINTN                                   MaximumPacketLength,
+    BOOLEAN                                 IsNewTransfer,
+    UINT8                                   *DataToggle,
+    UINTN                                   PollingInterval,
+    UINTN                                   DataLength,
+    EFI_USB2_HC_TRANSACTION_TRANSLATOR      *Translator,
+    EFI_ASYNC_USB_TRANSFER_CALLBACK         CallBackFunction,
+    VOID                                    *Context
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_USB2_HC_PROTOCOL_SYNC_INTERRUPT_TRANSFER) (
+    EFI_USB2_HC_PROTOCOL                    *This,
+    UINT8                                   DeviceAddress,
+    UINT8                                   EndPointAddress,
+    UINT8                                   DeviceSpeed,
+    UINTN                                   MaximumPacketLength,
+    VOID                                    *Data,
+    UINTN                                   *DataLength,
+    UINT8                                   *DataToggle,
+    UINTN                                   TimeOut,
+    EFI_USB2_HC_TRANSACTION_TRANSLATOR      *Translator,
+    UINT32                                  *TransferResult
+);
+
+#define EFI_USB_MAX_ISO_BUFFER_NUM 7
+#define EFI_USB_MAX_ISO_BUFFER_NUM1 2
+
+typedef EFI_STATUS (EFIAPI *EFI_USB2_HC_PROTOCOL_ISOCHRONOUS_TRANSFER) (
+    EFI_USB2_HC_PROTOCOL                    *This,
+    UINT8                                   DeviceAddress,
+    UINT8                                   EndPointAddress,
+    UINT8                                   DeviceSpeed,
+    UINTN                                   MaximumPacketLength,
+    UINT8                                   DataBuffersNumber,
+    VOID                                    *Data[EFI_USB_MAX_ISO_BUFFER_NUM],
+    UINTN                                   DataLength,
+    EFI_USB2_HC_TRANSACTION_TRANSLATOR      *Translator,
+    UINT32                                  *TransferResult
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_ASYNC_USB_TRANSFER_CALLBACK) (
+    VOID                                    *Data,
+    UINTN                                   DataLength,
+    VOID                                    *Context,
+    UINT32                                  Status
+);
+
+
+typedef EFI_STATUS (EFIAPI *EFI_USB2_HC_PROTOCOL_ASYNC_ISOCHRONOUS_TRANSFER) (
+    EFI_USB2_HC_PROTOCOL                    *This,
+    UINT8                                   DeviceAddress,
+    UINT8                                   EndPointAddress,
+    UINT8                                   DeviceSpeed,
+    UINTN                                   MaximumPacketLength,
+    UINT8                                   DataBuffersNumber,
+    VOID                                    *Data[EFI_USB_MAX_ISO_BUFFER_NUM],
+    UINTN                                   DataLength,
+    EFI_USB2_HC_TRANSACTION_TRANSLATOR      *Translator,
+    EFI_ASYNC_USB_TRANSFER_CALLBACK         IsochronousCallBack,
+    VOID                                    *Context
+);
+
+
+typedef struct {
+    UINT16                                  PortStatus;
+    UINT16                                  PortChangeStatus;
+} EFI_USB_PORT_STATUS;
+
+// PortStatus Bit Definition
+
+#define USB_PORT_STAT_CONNECTION            0x0001
+#define USB_PORT_STAT_ENABLE                0x0002
+#define USB_PORT_STAT_SUSPEND               0x0004
+#define USB_PORT_STAT_OVERCURRENT           0x0008
+#define USB_PORT_STAT_RESET                 0x0010
+#define USB_PORT_STAT_POWER                 0x0100
+#define USB_PORT_STAT_LOW_SPEED             0x0200
+#define USB_PORT_STAT_HIGH_SPEED            0x0400
+#define USB_PORT_STAT_SUPER_SPEED           0x0800
+#define USB_PORT_STAT_OWNER                 0x2000
+
+//PortChangeStatus Bit Definition
+
+#define USB_PORT_STAT_C_CONNECTION          0x0001
+#define USB_PORT_STAT_C_ENABLE              0x0002
+#define USB_PORT_STAT_C_SUSPEND             0x0004
+#define USB_PORT_STAT_C_OVERCURRENT         0x0008
+#define USB_PORT_STAT_C_RESET               0x0010
+
+
+typedef EFI_STATUS (EFIAPI *EFI_USB2_HC_PROTOCOL_GET_ROOTHUB_PORT_STATUS) (
+    EFI_USB2_HC_PROTOCOL                    *This,
+    UINT8                                   PortNumber,
+    EFI_USB_PORT_STATUS                     *PortStatus
+);
+
+typedef enum {
+    EfiUsbPortEnable                        = 1,
+    EfiUsbPortSuspend                       = 2,
+    EfiUsbPortReset                         = 4,
+    EfiUsbPortPower                         = 8,
+    EfiUsbPortOwner                         = 13,
+    EfiUsbPortConnectChange                 = 16,
+    EfiUsbPortEnableChange                  = 17,
+    EfiUsbPortSuspendChange                 = 18,
+    EfiUsbPortOverCurrentChange             = 19,
+    EfiUsbPortResetChange                   = 20                        
+} EFI_USB_PORT_FEATURE;
+
+
+typedef EFI_STATUS (EFIAPI *EFI_USB2_HC_PROTOCOL_GET_ROOTHUB_PORT_FEATURE) (
+    EFI_USB2_HC_PROTOCOL                    *This,
+    UINT8                                   PortNumber,
+    EFI_USB2_PORT_FEATURE                   PortFeature
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_USB2_HC_PROTOCOL_CLEAR_ROOTHUB_PORT_FEATURE) (
+    EFI_USB2_HC_PROTOCOL                    *This,
+    UINT8                                   PortNumber,
+    EFI_USB_PORT_FEATURE                    PortFeature
+);
+
+
+typedef struct _EFI_USB2_HC_PROTOCOL {
+    EFI_USB2_HC_PROTOCOL_GET_CAPABILITY                     GetCapability;
+    EFI_USB2_HC_PROTOCOL_RESET                              Reset;
+    EFI_USB2_HC_PROTOCOL_GET_STATE                          GetState;
+    EFI_USB2_HC_PROTOCOL_SET_STATE                          SetState;
+    EFI_USB2_HC_PROTOCOL_CONTROL_TRANSFER                   ControlTransfer;
+    EFI_USB2_HC_PROTOCOL_BULK_TRANSFER                      BulkTransfer;
+    EFI_USB2_HC_PROTOCOL_ASYNC_INTERRUPT_TRANSFER           AsyncInterruptTransfer;
+    EFI_USB2_HC_PROTOCOL_SYNC_INTERRUPT_TRANSFER            SyncInterruptTransfer;
+    EFI_USB2_HC_PROTOCOL_ISOCHRONOUS_TRANSFER               IsochronousTransfer;
+    EFI_USB2_HC_PROTOCOL_ASYNC_ISOCHRONOUS_TRANSFER         AsyncIsochronousTransfer;
+    EFI_USB2_HC_PROTOCOL_GET_ROOTHUB_PORT_STATUS            GetRootHubPortStatus;
+    EFI_USB2_HC_PROTOCOL_SET_ROOTHUB_PORT_FEATURE           SetRootHubPortFeature;
+    EFI_USB2_HC_PROTOCOL_CLEAR_ROOTHUB_PORT_FEATURE         ClearRootHubPortFeature;
+    UINT16                                                  MajorRevision;
+    UINT16                                                  MinorRevision;
+} EFI_USB2_HC_PROTOCOL;
+
+
+// USB I/O
+
+typedef EFI_STATUS (EFIAPI *EFI_USB_IO_CONTROL_TRANSFER) (
+    EFI_USB_IO_PROTOCOL                                     *This,
+    EFI_USB_DEVICE_REQUEST                                  *Request,
+    EFI_USB_DATA_DIRECTION                                  Direction,
+    UINT32                                                  TimeOut,
+    VOID                                                    *Data,
+    UINTN                                                   DataLength,
+    UINT32                                                  *Status
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_USB_IO_BULK_TRANSFER) (
+    EFI_USB_IO_PROTOCOL                                     *This,
+    UINT8                                                   DeviceEndPoint,
+    VOID                                                    *Data,
+    UINTN                                                   *DataLength,
+    UINTN                                                   TimeOut,
+    UINT32                                                  *Status 
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_USB_IO_ASYNC_INTERRUPT_TRANSFER) (
+    EFI_USB_IO_PROTOCOL                                     *This,
+    UINT8                                                   DeviceEndPoint,
+    BOOLEAN                                                 IsNewTransfer,
+    UINTN                                                   PollingInterval,
+    UINTN                                                   DataLength,
+    EFI_ASYNC_USB_TRANSFER_CALLBACK                         InterruptCallBack,
+    VOID                                                    *Context
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_USB_IO_SYNC_INTERRUPT_TRANSFER) (
+    EFI_USB_IO_PROTOCOL                                     *This,
+    UINT8                                                   DeviceEndPoint,
+    VOID                                                    *Data,
+    UINTN                                                   *DataLength,
+    UINTN                                                   Timeout,
+    UINT32                                                  *Status
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_USB_IO_ISOCHRONOUS_TRANSFER) (
+    EFI_USB_IO_PROTOCOL                                     *This,
+    UINT8                                                   DeviceEndPoint,
+    VOID                                                    *Data,
+    UINTN                                                   DataLength,
+    UINT32                                                  *Status
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_USB_IO_ASYNC_ISOCHRONOUS_TRANSFER) (
+    EFI_USB_IO_PROTOCOL                                     *This,
+    UINT8                                                   DeviceEndPoint,
+    VOID                                                    *Data,
+    UINTN                                                   DataLength,
+    EFI_ASYNC_USB_TRANSFER_CALLBACK                         IsochronousCallBack,
+    VOID                                                    *Context
+);
+
+typedef struct {
+    UINT8       Length;
+    UINT8       DescriptorType;
+    UINT16      BcdUSB;
+    UINT8       DeviceClass;
+    UINT8       DeviceSubClass;
+    UINT8       DeviceProtocol;
+    UINT8       MaxPacketSize0;
+    UINT16      IdVendor;
+    UINT16      IdProduct;
+    UINT16      BcdDevice;
+    UINT8       StrManufacturer;
+    UINT8       StrProduct;
+    UINT8       StrSerialNumber;
+    UINT8       NumConfigurations;
+} EFI_USB_DEVICE_DESCRIPTOR;
+
+typedef struct {
+    UINT8       Length;
+    UINT8       DescriptorType;
+    UINT16      TotalLength;
+    UINT8       NumInterfaces;
+    UINT8       ConfigurationValue;
+    UINT8       Configuration;
+    UINT8       Attributes;
+    UINT8       MaxPower;
+} EFI_USB_CONFIG_DESCRIPTOR;
+
+typedef struct {
+    UINT8       Length;
+    UINT8       DescriptorType;
+    UINT8       InterfaceNumber;
+    UINT8       AlternateSetting;
+    UINT8       NumEndPoints;
+    UINT8       InterfaceClass;
+    UINT8       InterfaceSubClass;
+    UINT8       InterfaceProtocol;
+    UINT8       Interface;
+} EFI_USB_INTERFACE_DESCRIPTOR;
+
+typedef struct {
+    UINT8       Length;
+    UINT8       DescriptorType;
+    UINT8       EndPointAddress;
+    UINT8       Attributes;
+    UINT16      MaxPacketSize;
+    UINT8       Interval;
+} EFI_USB_ENDPOINT_DESCRIPTOR;
+
+typedef EFI_STATUS (EFIAPI *EFI_USB_IO_GET_DEVICE_DESCRIPTOR) (
+    EFI_USB_IO_PROTOCOL                                     *This,
+    EFI_USB_DEVICE_DESCRIPTOR                               *DeviceDescriptor
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_USB_IO_GET_CONFIG_DESCRIPTOR) (
+    EFI_USB_IO_PROTOCOL                                     *This,
+    EFI_USB_CONFIG_DESCRIPTOR                               *ConfigurationDescriptor
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_USB_IO_GET_INTERFACE_DESCRIPTOR) (
+    EFI_USB_IO_PROTOCOL                                     *This,
+    EFI_USB_INTERFACE_DESCRIPTOR                            *InterfaceDescriptor
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_USB_IO_GET_ENDPOINT_DESCRIPTOR) (
+    EFI_USB_IO_PROTOCOL                                     *This,
+    UINT8                                                   EndPointIndex,
+    EFI_USB_ENDPOINT_DESCRIPTOR                             *EndPointDescriptor
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_USB_IO_GET_STRING_DESCRIPTOR) (
+    EFI_USB_IO_PROTOCOL                                     *This,
+    UINT16                                                  LangID,
+    UINT8                                                   StringID,
+    CHAR16                                                  **String
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_USB_IO_GET_SUPPORTED_LANGUAGES) (
+    EFI_USB_IO_PROTOCOL                                     *This,
+    UINT16                                                  **LangIDTable,
+    UINT16                                                  *TableSize   
+);
+
+typedef struct _EFI_USB_IO_PROTOCOL {
+    EFI_USB_IO_CONTROL_TRANSFER                             UsbControlTransfer;
+    EFI_USB_IO_BULK_TRANSFER                                UsbBulkTransfer;
+    EFI_USB_IO_ASYNC_INTERRUPT_TRANSFER                     UsbAsyncInterruptTransfer;
+    EFI_USB_IO_SYNC_INTERRUPT_TRANSFER                      UsbSyncInterruptTransfer;
+    EFI_USB_IO_ISOCHRONOUS_TRANSFER                         UsbIsochronousTransfer;
+    EFI_USB_IO_ASYNC_ISOCHRONOUS_TRANSFER                   UsbAsyncIsochronousTransfer;
+    EFI_USB_IO_GET_DEVICE_DESCRIPTOR                        UsbGetDeviceDescriptor;
+    EFI_USB_IO_GET_CONFIG_DESCRIPTOR                        UsbGetConfigDescriptor;
+    EFI_USB_IO_GET_INTERFACE_DESCRIPTOR                     UsbGetInterfaceDescriptor;
+    EFI_USB_IO_GET_ENDPOINT_DESCRIPTOR                      UsbGetEndpoitDescriptor;
+    EFI_USB_IO_GET_STRING_DESCRIPTOR                        UsbGetStringDescriptor;
+    EFI_USB_IO_GET_SUPPORTED_LANGUAGES                      UsbGetSupportedLanguages;
+    EFI_USB_IO_PORT_RESET                                   UsbPortReset;
+} EFI_USB_IO_PROTOCOL;
+
+
+
+
+#define EFI_USB2_HC_PROTOCOL_GUID {0x3e745226,0x9818,0x45b6, {0xa2,0xac,0xd7,0xcd,0x0e,0x8b,0xa2,0xbc}}
+#define EFI_USB_IO_PROTOCOL_GUID  {0x2B2F68D6,0x0CD2,0x44cf, {0x8E,0x8B,0xBB,0xA2,0x0B,0x1B,0x5B,0x75}}
+
+
+//
+// Graphics Output Protocol
+//
+
+
+typedef struct _EFI_GRAPHICS_OUTPUT_PROTOCOL EFI_GRAPHICS_OUTPUT_PROTOCOL;
+typedef struct _EFI_EDID_OVERRIDE_PROTOCOL EFI_EDID_OVERRIDE_PROTOCOL;
+
+typedef struct {
+    UINT32      RedMask;
+    UINT32      GreenMask;
+    UINT32      BlueMask;
+    UINT32      ReservedMask;
+} EFI_PIXEL_BITMASK;
+
+typedef enum {
+    PixelRedGreenBlueReserved8BitPerColor,
+    PixelBlueGreenRedReserved8BitPerColor,
+    PixelBitMask,
+    PixelBltOnly,
+    PixelFormatMax
+} EFI_GRAPHICS_PIXEL_FORMAT;
+
+typedef struct {
+    UINT32                                      Version;
+    UINT32                                      HorizontalResolution;
+    UINT32                                      VerticalResolution;
+    EFI_GRAPHICS_PIXEL_FORMAT                   PixelFormat;
+    EFI_PIXEL_BITMASK                           PixelInformation;
+    UINT32                                      PixelsPerScanLine;
+} EFI_GRAPHICS_OUTPUT_MODE_INFORMATION;
+
+typedef struct {
+    UINT32                                      MaxMode;
+    UINT32                                      Mode;
+    EFI_GRAPHICS_OUTPUT_MODE_INFORMATION        *Info;
+    UINTN                                       SizeOfInfo;
+    EFI_PHYSICAL_ADDRESS                        FrameBufferBase;
+    UINTN                                       FrameBufferSize;
+} EFI_GRAPHICS_OUTPUT_PROTOCOL_MODE;
+
+typedef EFI_STATUS (EFIAPI *EFI_GRAPHICS_OUTPUT_PROTOCOL_QUERY_MODE) (
+    EFI_GRAPHICS_OUTPUT_PROTOCOL                *This,
+    UINT32                                      ModeNumber,
+    UINTN                                       *SizeOfInfo,
+    EFI_GRAPHICS_OUTPUT_MODE_INFORMATION        **Info
+);
+
+typedef EFI_STATUS (EFIAPI *EFI_GRAPHICS_OUTPUT_PROTOCOL_SET_MODE) (
+    EFI_GRAPHICS_OUTPUT_PROTOCOL                *This,
+    UINT32                                      ModeNumber
+);
+
+typedef struct {
+    UINT8               Blue;
+    UINT8               Green;
+    UINT8               Red;
+    UINT8               Reserved;
+} EFI_GRAPHICS_OUTPUT_BLT_PIXEL;
+
+typedef enum {
+    EfiBltVideoFill,
+    EfiBltVideoToBltBuffer,
+    EfiBltBufferToVideo,
+    EfiBltVideoToVideo,
+    EfiGraphicsOutputBltOperationMax
+} EFI_GRAPHICS_OUTPUT_BLT_OPERATION;
+
+typedef EFI_STATUS (EFIAPI *EFI_GRAPHICS_OUTPUT_PROTOCOL_BLT) (
+    EFI_GRAPHICS_OUTPUT_PROTOCOL                    *This,
+    EFI_GRAPHICS_OUTPUT_BLT_PIXEL                   *BltBuffer,
+    EFI_GRAPHICS_OUTPUT_BLT_OPERATION               BitOperation,
+    UINTN                                           SourceX,
+    UINTN                                           SourceY,
+    UINTN                                           DestinationX,
+    UINTN                                           DestinationY,
+    UINTN                                           Width,
+    UINTN                                           Height,
+    UINTN                                           Delta
+);
+
+typedef struct _EFI_GRAPHICS_OUTPUT_PROTOCOL {
+    EFI_GRAPHICS_OUTPUT_PROTOCOL_QUERY_MODE             QueryMode;
+    EFI_GRAPHICS_OUTPUT_PROTOCOL_SET_MODE               SetMode;
+    EFI_GRAPHICS_OUTPUT_PROTOCOL_BLT                    Blt;
+    EFI_GRAPHICS_OUTPUT_PROTOCOL_MODE                   *Mode;
+} EFI_GRAPHICS_OUTPUT_PROTOCOL;
+
+_Static_assert(sizeof(EFI_PIXEL_BITMASK) == 16, "Invalid Data Size: EFI_PIXEL_BITMASK");
+_Static_assert(sizeof(EFI_GRAPHICS_OUTPUT_MODE_INFORMATION) == 36, "Invalid Data Size: EFI_GRAPHICS_OUTPUT_MODE_INFORMATION");
+_Static_assert(sizeof(EFI_GRAPHICS_OUTPUT_PROTOCOL_MODE) == 40, "Invalid Data Size: EFI_GRAPHICS_OUTPUT_PROTOCOL_MODE");
+_Static_assert(sizeof(EFI_GRAPHICS_OUTPUT_BLT_PIXEL) == 4, "Invalid Data Size: EFI_GRAPHICS_OUTPUT_BLT_PIXEL");
+_Static_assert(sizeof(EFI_GRAPHICS_OUTPUT_PROTOCOL) == 32, "Invalid Data Size: EFI_GRAPHICS_OUTPUT_PROTOCOL");
+
+//EDID
+
+typedef struct {
+    UINT32                  SizeOfEdid;
+    UINT8                   *Edid;
+} EFI_EDID_DISCOVERED_PROTOCOL;
+
+typedef struct {
+    UINT32                  SizeOfEdid;
+    UINT8                   *Edid;
+} EFI_EDID_ACTIVE_PROTOCOL;
+
+typedef EFI_STATUS (EFIAPI *EFI_EDID_OVERRIDE_PROTOCOL_GET_EDID) (
+    EFI_EDID_OVERRIDE_PROTOCOL          *This,
+    EFI_HANDLE                          *ChildHandle,
+    UINT32                              *Attributes,
+    UINTN                               *EdidSize,
+    UINT8                               **Edid
+);
+
+#define EFI_EDID_OVERRIDE_DONT_OVERRIDE     0x01
+#define EFI_EDID_OVERRIDE_ENABLE_HOT_PLUG   0x02
+
+typedef struct _EFI_EDID_OVERRIDE_PROTOCOL {
+    EFI_EDID_OVERRIDE_PROTOCOL_GET_EDID     GetEdid;
+} EFI_EDID_OVERRIDE_PROTOCOL;
+
+
+
+#define EFI_GRAPHICS_OUTPUT_PROTOCOL_GUID   {0x9042a9de,0x23dc,0x4a38, {0x96,0xfb,0x7a,0xde,0xd0,0x80,0x51,0x6a}}
+#define EFI_EDID_DISCOVERED_PROTOCOL_GUID   {0x1c0c34f6,0xd380,0x41fa, {0xa0,0x49,0x8a,0xd0,0x6c,0x1a,0x66,0xaa}}
+#define EFI_EDID_ACTIVE_PROTOCOL_GUID       {0xbd8c1056,0x9f36,0x44ec, {0x92,0xa8,0xa6,0x33,0x7f,0x81,0x79,0x86}}
+#define EFI_EDID_OVERRIDE_PROTOCOL_GUID     {0x48ecb431,0xfb72,0x45c0, {0xa9,0x22,0xf4,0x58,0xfe,0x04,0x0b,0xd5}}
+
+_Static_assert(sizeof(EFI_EDID_DISCOVERED_PROTOCOL) == 16, "Invalid Data Size: EFI_EDID_DISCOVERED_PROTOCOL");
+_Static_assert(sizeof(EFI_EDID_ACTIVE_PROTOCOL) == 16, "Invalid Data Size: EFI_EDID_ACTIVE_PROTOCOL");
+_Static_assert(sizeof(EFI_EDID_OVERRIDE_PROTOCOL) == 8, "Invalid Data Size: EFI_EDID_OVERRIDE_PROTOCOL");
+
+// Enums Static Size Revisions
+
+_Static_assert(sizeof(EFI_PARITY_TYPE) == 4, "Invalid EFI_PARITY_TYPE size");
+_Static_assert(sizeof(EFI_STOP_BITS_TYPE) == 4, "Invalid EFI_STOP_BITS_TYPE size");
+_Static_assert(sizeof(EFI_GRAPHICS_PIXEL_FORMAT) == 4, "Invalid EFI_GRAPHICS_PIXEL_FORMAT size");
+_Static_assert(sizeof(EFI_GRAPHICS_OUTPUT_BLT_OPERATION) == 4, "Invalid EFI_GRAPHICS_OUTPUT_BLT_OPERATION size");
+
+
+
 
 //Exit Services
 
