@@ -48,9 +48,11 @@ typedef RETURN_STATUS EFI_STATUS;
 #define ENCODE_ERROR(StatusCode) ((RETURN_STATUS)(MAX_BIT | (StatusCode)))
 #define ENCODE_WARNING(StatusCode) ((RETURN_STATUS)(StatusCode))
 #define RETURN_ERROR(Status) ((INTN)(Status) < 0)
-//#define RETURN_WARNING(Status) ((INTN)(Status) > 0)
 #define EFI_ERROR(A) (RETURN_ERROR(A))
-//#define EFI_WARNING(A) (RETURN_WARNING(A))
+
+//TaumielOS Specifics for Warnings Printing & Detecting
+#define RETURN_WARNING(Status) ((INTN)(Status) > 0)
+#define EFI_WARNING(A) (RETURN_WARNING(A))
 
 
 // Advertencias del Sistema
@@ -97,8 +99,18 @@ typedef RETURN_STATUS EFI_STATUS;
 #define EFI_IP_ADDRESS_CONFLICT     ENCODE_ERROR(34)
 #define EFI_HTTP_ERROR              ENCODE_ERROR(35)
 
-// TaumielOS Special Errors
-#define EFI_NOT_IMPLEMENTED EFI_UNSUPPORTED
+// TaumielOS Special Errors & Warnings
+// Base: 0x10000 (Fuera del rango reservado por la spec UEFI, y con margen ante futuras extensiones).
+#define TAU_CODE_BASE               (0x10000)
+
+//Custom Warnings
+#define EFI_WARN_NULL_POINTER       ENCODE_WARNING(TAU_CODE_BASE + 1)
+
+//Custom Errors
+#define EFI_NOT_IMPLEMENTED         ENCODE_ERROR(TAU_CODE_BASE + 1)
+
+
+
 
 //Tipos de Dirección de Memoria
 typedef UINT64 EFI_PHYSICAL_ADDRESS;//dirección de memoria
