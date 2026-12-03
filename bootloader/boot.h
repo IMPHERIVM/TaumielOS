@@ -1,4 +1,4 @@
-//Versión Pre-Alpha 0.0.1.3 Todavía le falta pero ya es algo. PD: decidan ustedes que nombre le damos a este OS, para crear un repo en git
+//Versión Pre-Alpha 0.0.1.5 Todavía le falta pero ya es algo. PD: decidan ustedes que nombre le damos a este OS, para crear un repo en git
 #ifndef BOOT_FLAG //garantiza que boot.h solo se compile una sola vez (Al parecer se puede compilar varias veces el mismo archivo)
 #define BOOT_FLAG 
 #include <stdint.h> //Librería con tipos de datos de tamaño fijo

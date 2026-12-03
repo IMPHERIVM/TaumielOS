@@ -1,7 +1,7 @@
 CC				:= gcc
 SRC				:= ../bootloader/boot.c 
 CSTD			?= c11
-CFLAGS			:= -std=$(CSTD) -Wall -Wextra -Wpedantic -ffreestanding -fshort-wchar -fno-short-enums -fno-stack-protector -mno-red-zone -fpic
+CFLAGS			:= -std=$(CSTD) -Wall -Wextra -Wpedantic -ffreestanding -fshort-wchar -fno-short-enums -msoft-float -fno-stack-protector -mno-red-zone -fpic
 EFI_LDFLAGS		:= -nostdlib -Wl,--subsystem,10 -Wl,--entry=efi_main -Wl,--enable-reloc-section
 OBJ				:= $(SRC:.c=.o)
 DEPS			:= $(OBJ:.o=.d)
