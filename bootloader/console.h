@@ -12,7 +12,7 @@ la Línea de código involucrada (o líneas).
 */
 
 #define StatusToString(Status) (CHAR16 *)
-
+#define TAU_PRINT_BUFFER_CAPACITY 1024;
 
 //Diagnostic Stuffs
 
@@ -54,7 +54,8 @@ EFI_STATUS TauInit(
 );
 
 EFI_STATUS TauPrint(
-    const CHAR16    *String
+    const CHAR16    *Format,
+    ...
 );
 
 EFI_STATUS TauWPrint(

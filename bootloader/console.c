@@ -18,6 +18,8 @@ static EFI_SIMPLE_TEXT_INPUT_PROTOCOL *TauCin = NULL;
 static EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL *TauCout = NULL;
 static TAU_DIAGNOSTIC TauLastDiag = { EFI_SUCCESS, NULL, NULL, 0, NULL};
 
+static CHAR16 TauPrintBuffer[TAU_PRINT_BUFFER_CAPACITY];
+
 static VOID TauRecordDiag(EFI_STATUS CodeStatus, const CHAR8 *File, const CHAR8 *Func, UINTN Line, const CHAR8 *Reason) {
     TauLastDiag.CodeStatus  = CodeStatus;
     TauLastDiag.File        = File;
@@ -48,13 +50,13 @@ VOID TauClearDiagnostic(VOID) {
 
 
 static VOID TauFmtPut(TauFmtOut *O, CHAR16 Ch) {
-    if (O->Pos + 1  < O->Cap) {     // Revisa Pos dentro de O, y si su valor más uno es menor que el valor de Cap, entonces no ha terminado el string
+    if (O->Cap > 0 && O->Pos < O->Cap - 1) {     // Revisa Pos dentro de O, y si su valor más uno es menor que el valor de Cap, entonces no ha terminado el string
         O->Buf[O->Pos] = Ch;
     }
     O->Pos++;
 }
 
-static VOID TauFmtStr(TauFmtOut *O, CHAR16 *Str) {
+static VOID TauFmtStr(TauFmtOut *O, const CHAR16 *Str) {
     if (Str == NULL) Str = u"(null)";
     while (*Str != u'\0') {
         TauFmtPut(O, *Str);
@@ -93,7 +95,7 @@ static VOID TauFmtHex(TauFmtOut *O, UINT64 Value, BOOLEAN upper, UINTN MinDigits
         TauFmtPut(O, u'0');
     }
     while (n > 0) {
-        TauFmtPut(O, tmp[n--]);
+        TauFmtPut(O, tmp[--n]);
     }
 }
 
@@ -108,6 +110,12 @@ static VOID TauFmtSigned(TauFmtOut *O, INT64 Value) {
     }
 }
 
+static VOID TauFmtStatus(TauFmtOut *O, EFI_STATUS Status) {
+    TauFmtStr(O, StatusToString(Status));
+    TauFmtStr(O, u" (0x");
+    TauFmtHex(O, (UINTN)Status, TRUE, sizeof(UINTN) * 2);
+    TauFmtPut(O, u')');
+}
 
 //Convierte un StatusCode en su versión en texto Unicode
 const CHAR16 *StatusToString(EFI_STATUS Status) {
@@ -208,7 +216,90 @@ UINTN StrLen(const CHAR16 *String) {
 }
 
 UINTN TauVsnprintf(CHAR16 *Out, UINTN Cap, const CHAR16 *Fmt, va_list ap) {
-    return (UINTN *)EFI_NOT_IMPLEMENTED;
+    if (Out != NULL && Cap > 0) {
+        Out[0] = u'\0';
+    }
+
+    if (Fmt == NULL || (Cap > 0 && Out == NULL)) {
+        return 0;
+    }
+
+    TauFmtOut O = {
+        .Buf = Out,
+        .Cap = Cap,
+        .Pos = 0
+    };
+
+    // Creamos una lista nueva de argumentos, para no modificar el valor de entrada
+    
+    va_list args;
+    va_copy(args, ap);
+
+    while (*Fmt != u'\0') {
+        if (*Fmt != u'%') {
+            TauFmtPut(&O, *Fmt++);
+            continue;
+        }
+
+        Fmt++;
+
+        // Format Specifier
+        if(*Fmt == u'\0') {
+            TauFmtPut(&O, u'%');
+            break;
+        }
+
+        CHAR16 Spec = *Fmt++;
+        switch (Spec) {
+            case u'%': {
+                TauFmtPut(&O, u'%');
+                break;
+            }
+            case u'c': {
+                int Character = va_arg(args, int);
+                TauFmtPut(&O, (CHAR16)Character);
+                break;
+            }
+            case u'd': {
+                INT32 Value = va_arg(args, INT32);
+                TauFmtSigned(&O, (INTN)Value);
+                break;
+            }
+            case u's': {
+                CHAR16 *String = va_arg(args, CHAR16 *);
+                TauFmtStr(&O, String);
+                break;
+            }
+            case u'x': {
+                UINTN Value = va_arg(args, UINTN);
+                TauFmtHex(&O, Value, FALSE, 0);
+                break;
+            }
+            case u'X': {
+                UINTN Value = va_arg(args, UINTN);
+                TauFmtHex(&O, Value, TRUE, 0);
+                break;
+            }
+            case u'r': {
+                EFI_STATUS Status = va_arg(args, EFI_STATUS);
+                TauFmtStatus(&O, Status);
+                break;
+            }
+            default: {
+                // En caso de un Especificador no soportado (Unsupported Specifier), lo preserva de forma literal
+                TauFmtPut(&O, u'%');
+                TauFmtPut(&O, Spec);
+            }
+        }
+    }
+
+    if (Cap > 0) {
+        UINTN TermPos = (O.Pos < Cap) ? O.Pos : Cap -1;
+        Out[TermPos] = u'\0';
+    }
+    va_end(args);
+
+    return O.Pos;
 }
 
  
@@ -219,60 +310,24 @@ UINTN TauVsnprintf(CHAR16 *Out, UINTN Cap, const CHAR16 *Fmt, va_list ap) {
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-EFI_STATUS TauPrint(const CHAR16 *Message, ...){
+EFI_STATUS TauPrint(const CHAR16 *Format, ...){
     if (TauCout == NULL) {
         TauRecordDiag(EFI_NOT_READY, __FILE__, __func__, __LINE__, "NotReady (Error): Console not initialized");
         return EFI_NOT_READY;
     }
     
     
-
-
-
-
-
-    
-    
-    
-    
-    
-    
     // Flag for a possible Nullptr receive in CHAR16 *String.
-    BOOLEAN WasNull = FALSE;
-    CHAR16 *String;
-    if (Message == NULL) {
-        //Convert the Nullptr into an empty unicode character array, and Flag on WasNull
-        String = u"";
-        WasNull = TRUE;
-    }
+    BOOLEAN WasNull = (Format == NULL);
+    CHAR16 *String = TauPrintBuffer;
+
+    va_list args;
+    va_start(args, Format);
+
+    UINTN Length = TauVsnprintf(TauPrintBuffer, TAU_PRINT_BUFFER_CAPACITY, Format, args);
+    
+    va_end(args);
+    
     
     // Executing the OutputString Protocol inside SimpleTextOutputProtocol (ConOut), and tracking its Status Code.
     EFI_STATUS Status = TauCout->OutputString(TauCout, String);
