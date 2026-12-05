@@ -325,9 +325,9 @@ EFI_STATUS TauPrint(const CHAR16 *Format, ...){
     va_start(args, Format);
 
     UINTN Length = TauVsnprintf(TauPrintBuffer, TAU_PRINT_BUFFER_CAPACITY, Format, args);
-    *String = TauPrintBuffer;
 
     va_end(args);
+    
     
     
     // Executing the OutputString Protocol inside SimpleTextOutputProtocol (ConOut), and tracking its Status Code.
@@ -350,6 +350,10 @@ EFI_STATUS TauPrint(const CHAR16 *Format, ...){
     }
 
     //The only possible Warning acording to the UEFI spec
+    if (Length > 1023) {
+        TauRecordDiag(EFI_WARN_BUFFER_TOO_SMALL, __FILE__, __func__, __LINE__, "WarnBufferTooSmall (Warning): The Buffer of the input string was too small for it.");
+        return Status;   
+    }
     if (Status == EFI_WARN_UNKNOWN_GLYPH) {
         TauRecordDiag(EFI_WARN_UNKNOWN_GLYPH, __FILE__, __func__, __LINE__, "UnknownGlyph (Warning): Some of the characters in the string could not be rendered and were skipped");
         return Status;
@@ -378,37 +382,32 @@ EFI_STATUS TauWPrint(EFI_STATUS WarningCode, CHAR16 *Message) {
         TauRecordDiag(EFI_NOT_READY, __FILE__, __func__, __LINE__, "NotReady (Error): Console not Initialized");
         return EFI_NOT_READY;
     }
-    if (EFI_ERROR(WarningCode)) {
+    if (EFI_ERROR(WarningCode) || !EFI_WARNING(WarningCode)) {
+        TauRecordDiag(EFI_INVALID_PARAMETER, __FILE__, __func__, __LINE__, "InvalidParameter (Error): TauWPrint() expected a WarningCode.");
         return EFI_INVALID_PARAMETER;
     }
-    if (EFI_WARNING(WarningCode)) {
-        if (Message == NULL) {
-            return EFI_NOT_IMPLEMENTED;
-        }
-        return TauPrint(u"Warning! (%r): %s", WarningCode, Message);
+    if (Message == NULL) {
+        return TauPrint(u"Warning! (%r)", WarningCode);
     }
-    return EFI_INVALID_PARAMETER;
+    return TauPrint(u"Warning! (%r): %s", WarningCode, Message);
 }
 
 EFI_STATUS TauPrintError(EFI_STATUS ErrorCode, CHAR16 *Message) {
     if (TauCout == NULL) return EFI_NOT_READY;
-    if (EFI_WARNING(ErrorCode)) {
-        TauRecordDiag(EFI_INVALID_PARAMETER, __FILE__, __func__, __LINE__, "InvalidParameter (Error): TauPrintError() expected an ErrorCode, but a WarningCode were given instead");
+    if (EFI_WARNING(ErrorCode) || !EFI_ERROR(ErrorCode)) {
+        TauRecordDiag(EFI_INVALID_PARAMETER, __FILE__, __func__, __LINE__, "InvalidParameter (Error): TauPrintError() expected an ErrorCode.");
         return EFI_INVALID_PARAMETER;
     }
-    if (EFI_ERROR(ErrorCode)) {
-        if (Message == NULL) {
-            return EFI_NOT_IMPLEMENTED;
-        }
-        return TauPrint(u"Error (%r): %s", ErrorCode, Message);
+    if (Message == NULL) {
+        return TauPrint(u"Error (%r)", ErrorCode);
     }
-    //...
-    return EFI_INVALID_PARAMETER;
+    return TauPrint(u"Error (%r): %s", ErrorCode, Message);
 }
 
 EFI_STATUS TauPrintStatus(EFI_STATUS StatusCode, CHAR16 *Message){
     if (TauCout == NULL) return EFI_NOT_READY;
-    return EFI_NOT_IMPLEMENTED;
+    if (Message == NULL) return TauPrint(u"Status Code : %r", StatusCode);
+    return TauPrint(u"Status Code (%r): %s", StatusCode, Message);
 }
 
 EFI_STATUS TauClearScreen(VOID) {
@@ -438,9 +437,11 @@ EFI_STATUS TauClearScreen(VOID) {
 
 EFI_STATUS TauReadKey(EFI_INPUT_KEY *Key) {
     if (Key == NULL) {
+        TauRecordDiag(EFI_INVALID_PARAMETER, __FILE__, __func__, __LINE__, "InvalidParameter (Error): The TauReadKey() function expects an EFI_INPUT_KEY value, but a nullptr was given instead,");
         return EFI_INVALID_PARAMETER;
     }
     if (TauCin == NULL){
+        TauRecordDiag(EFI_NOT_READY, __FILE__, __func__, __LINE__, "NotReady (Error): Console not initialized");
         return EFI_NOT_READY;
     }
     return TauCin->ReadKeyStroke(TauCin, Key);
