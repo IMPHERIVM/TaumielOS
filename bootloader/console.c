@@ -23,7 +23,7 @@ static CHAR16 TauPrintBuffer[TAU_PRINT_BUFFER_CAPACITY];
 static VOID TauRecordDiag(EFI_STATUS CodeStatus, const CHAR8 *File, const CHAR8 *Func, UINTN Line, const CHAR8 *Reason) {
     TauLastDiag.CodeStatus  = CodeStatus;
     TauLastDiag.File        = File;
-    TauLastDiag.Func        = Func;
+    TauLastDiag.Function    = Func;
     TauLastDiag.Line        = Line;
     TauLastDiag.Reason      = Reason;
 }
@@ -35,7 +35,7 @@ const TAU_DIAGNOSTIC *TauGetDiagnostic(VOID) {
 VOID TauClearDiagnostic(VOID) {
     TauLastDiag.CodeStatus  = EFI_SUCCESS;
     TauLastDiag.File        = NULL;
-    TauLastDiag.Func        = NULL;
+    TauLastDiag.Function    = NULL;
     TauLastDiag.Line        = 0;
     TauLastDiag.Reason      = NULL;
 }
@@ -118,63 +118,63 @@ static VOID TauFmtStatus(TauFmtOut *O, EFI_STATUS Status) {
 }
 
 //Convierte un StatusCode en su versión en texto Unicode
-const CHAR16 *StatusToString(EFI_STATUS Status) {
+static CHAR16 *StatusToString(EFI_STATUS Status) {
     switch (Status) {
-        case EFI_SUCCESS:               return u"EFI_SUCCESS";
+        case EFI_SUCCESS:               {return u"EFI_SUCCESS";}
         //UEFI Errors
-        case EFI_LOAD_ERROR:            return u"EFI_LOAD_ERROR";
-        case EFI_INVALID_PARAMETER:     return u"EFI_INVALID_PARAMETER";
-        case EFI_UNSUPPORTED:           return u"EFI_UNSUPPORTED";
-        case EFI_BAD_BUFFER_SIZE:       return u"EFI_BAD_BUFFER_SIZE";
-        case EFI_BUFFER_TOO_SMALL:      return u"EFI_BUFFER_TOO_SMALL";
-        case EFI_NOT_READY:             return u"EFI_NOT_READY";
-        case EFI_DEVICE_ERROR:          return u"EFI_DEVICE_ERROR";
-        case EFI_WRITE_PROTECTED:       return u"EFI_WRITE_PROTECTED";
-        case EFI_OUT_OF_RESOURCES:      return u"EFI_OUT_OF_RESOURCES";
-        case EFI_VOLUME_CORRUPTED:      return u"EFI_VOLUME_CORRUPTED";
-        case EFI_VOLUME_FULL:           return u"EFI_VOLUME_FULL";
-        case EFI_NO_MEDIA:              return u"EFI_NO_MEDIA"; 
-        case EFI_MEDIA_CHANGED:         return u"EFI_MEDIA_CHANGED";
-        case EFI_NOT_FOUND:             return u"EFI_NOT_FOUND";
-        case EFI_ACCESS_DENIED:         return u"EFI_ACCESS_DENIED";
-        case EFI_NO_RESPONSE:           return u"EFI_NO_RESPONSE";
-        case EFI_NO_MAPPING:            return u"EFI_NO_MAPPING";
-        case EFI_TIMEOUT:               return u"EFI_TIMEOUT";
-        case EFI_NOT_STARTED:           return u"EFI_NOT_STARTED";
-        case EFI_ALREADY_STARTED:       return u"EFI_ALREADY_STARTED";
-        case EFI_ABORTED:               return u"EFI_ABORTED";
-        case EFI_ICMP_ERROR:            return u"EFI_ICMP_ERROR";
-        case EFI_TFTP_ERROR:            return u"EFI_TFTP_ERROR";
-        case EFI_PROTOCOL_ERROR:        return u"EFI_PROTOCOL_ERROR";
-        case EFI_INCOMPATIBLE_VERSION:  return u"EFI_INCOMPATIBLE_VERSION";
-        case EFI_SECURITY_VIOLATION:    return u"EFI_SECURITY_VIOLATION";
-        case EFI_CRC_ERROR:             return u"EFI_CRC_ERROR";
-        case EFI_END_OF_MEDIA:          return u"EFI_END_OF_MEDIA";
-        case EFI_END_OF_FILE:           return u"EFI_END_OF_FILE";
-        case EFI_INVALID_LANGUAGE:      return u"EFI_INVALID_LANGUAGE";
-        case EFI_COMPROMISED_DATA:      return u"EFI_COMPROMISED_DATA";
-        case EFI_IP_ADDRESS_CONFLICT:   return u"EFI_IP_ADDRESS_CONFLICT";
-        case EFI_HTTP_ERROR:            return u"EFI_HTTP_ERROR";
+        case EFI_LOAD_ERROR:            {return u"EFI_LOAD_ERROR";}
+        case EFI_INVALID_PARAMETER:     {return u"EFI_INVALID_PARAMETER";}
+        case EFI_UNSUPPORTED:           {return u"EFI_UNSUPPORTED";}
+        case EFI_BAD_BUFFER_SIZE:       {return u"EFI_BAD_BUFFER_SIZE";}
+        case EFI_BUFFER_TOO_SMALL:      {return u"EFI_BUFFER_TOO_SMALL";}
+        case EFI_NOT_READY:             {return u"EFI_NOT_READY";}
+        case EFI_DEVICE_ERROR:          {return u"EFI_DEVICE_ERROR";}
+        case EFI_WRITE_PROTECTED:       {return u"EFI_WRITE_PROTECTED";}
+        case EFI_OUT_OF_RESOURCES:      {return u"EFI_OUT_OF_RESOURCES";}
+        case EFI_VOLUME_CORRUPTED:      {return u"EFI_VOLUME_CORRUPTED";}
+        case EFI_VOLUME_FULL:           {return u"EFI_VOLUME_FULL";}
+        case EFI_NO_MEDIA:              {return u"EFI_NO_MEDIA";} 
+        case EFI_MEDIA_CHANGED:         {return u"EFI_MEDIA_CHANGED";}
+        case EFI_NOT_FOUND:             {return u"EFI_NOT_FOUND";}
+        case EFI_ACCESS_DENIED:         {return u"EFI_ACCESS_DENIED";}
+        case EFI_NO_RESPONSE:           {return u"EFI_NO_RESPONSE";}
+        case EFI_NO_MAPPING:            {return u"EFI_NO_MAPPING";}
+        case EFI_TIMEOUT:               {return u"EFI_TIMEOUT";}
+        case EFI_NOT_STARTED:           {return u"EFI_NOT_STARTED";}
+        case EFI_ALREADY_STARTED:       {return u"EFI_ALREADY_STARTED";}
+        case EFI_ABORTED:               {return u"EFI_ABORTED";}
+        case EFI_ICMP_ERROR:            {return u"EFI_ICMP_ERROR";}
+        case EFI_TFTP_ERROR:            {return u"EFI_TFTP_ERROR";}
+        case EFI_PROTOCOL_ERROR:        {return u"EFI_PROTOCOL_ERROR";}
+        case EFI_INCOMPATIBLE_VERSION:  {return u"EFI_INCOMPATIBLE_VERSION";}
+        case EFI_SECURITY_VIOLATION:    {return u"EFI_SECURITY_VIOLATION";}
+        case EFI_CRC_ERROR:             {return u"EFI_CRC_ERROR";}
+        case EFI_END_OF_MEDIA:          {return u"EFI_END_OF_MEDIA";}
+        case EFI_END_OF_FILE:           {return u"EFI_END_OF_FILE";}
+        case EFI_INVALID_LANGUAGE:      {return u"EFI_INVALID_LANGUAGE";}
+        case EFI_COMPROMISED_DATA:      {return u"EFI_COMPROMISED_DATA";}
+        case EFI_IP_ADDRESS_CONFLICT:   {return u"EFI_IP_ADDRESS_CONFLICT";}
+        case EFI_HTTP_ERROR:            {return u"EFI_HTTP_ERROR";}
         
         //UEFI Warnings
-        case EFI_WARN_UNKNOWN_GLYPH:    return u"EFI_WARN_UNKNOWN_GLYPH";
-        case EFI_WARN_DELETE_FAILURE:   return u"EFI_WARN_DELETE_FAILURE";
-        case EFI_WARN_WRITE_FAILURE:    return u"EFI_WARN_WRITE_FAILURE";
-        case EFI_WARN_BUFFER_TOO_SMALL: return u"EFI_WARN_BUFFER_TOO_SMALL";
-        case EFI_WARN_STALE_DATA:       return u"EFI_WARN_STALE_DATA";
-        case EFI_WARN_FILE_SYSTEM:      return u"EFI_WARN_FILE_SYSTEM";
-        case EFI_WARN_RESET_REQUIRED:   return u"EFI_WARN_RESET_REQUIRED";
+        case EFI_WARN_UNKNOWN_GLYPH:    {return u"EFI_WARN_UNKNOWN_GLYPH";}
+        case EFI_WARN_DELETE_FAILURE:   {return u"EFI_WARN_DELETE_FAILURE";}
+        case EFI_WARN_WRITE_FAILURE:    {return u"EFI_WARN_WRITE_FAILURE";}
+        case EFI_WARN_BUFFER_TOO_SMALL: {return u"EFI_WARN_BUFFER_TOO_SMALL";}
+        case EFI_WARN_STALE_DATA:       {return u"EFI_WARN_STALE_DATA";}
+        case EFI_WARN_FILE_SYSTEM:      {return u"EFI_WARN_FILE_SYSTEM";}
+        case EFI_WARN_RESET_REQUIRED:   {return u"EFI_WARN_RESET_REQUIRED";}
 
         //TaumielBase
-        case TAU_CODE_BASE:             return u"TAU_CODE_BASE";
+        case TAU_CODE_BASE:             {return u"TAU_CODE_BASE";}
 
         //Taumiel Custom Errors
-        case EFI_NOT_IMPLEMENTED:       return u"EFI_NOT_IMPLEMENTED";
+        case EFI_NOT_IMPLEMENTED:       {return u"EFI_NOT_IMPLEMENTED";}
 
         //Taumiel CustomWarnings
-        case EFI_WARN_NULL_POINTER:     return u"EFI_WARN_NULL_POINTER";
+        case EFI_WARN_NULL_POINTER:     {return u"EFI_WARN_NULL_POINTER";}
 
-        default:                        return u"EFI_UNKNOWN";
+        default:                        {return u"EFI_UNKNOWN";}
     }
 }
 
@@ -248,8 +248,8 @@ UINTN TauVsnprintf(CHAR16 *Out, UINTN Cap, const CHAR16 *Fmt, va_list ap) {
             TauFmtPut(&O, u'%');
             break;
         }
-
         CHAR16 Spec = *Fmt++;
+
         switch (Spec) {
             case u'%': {
                 TauFmtPut(&O, u'%');
@@ -325,7 +325,8 @@ EFI_STATUS TauPrint(const CHAR16 *Format, ...){
     va_start(args, Format);
 
     UINTN Length = TauVsnprintf(TauPrintBuffer, TAU_PRINT_BUFFER_CAPACITY, Format, args);
-    
+    *String = TauPrintBuffer;
+
     va_end(args);
     
     
@@ -384,7 +385,7 @@ EFI_STATUS TauWPrint(EFI_STATUS WarningCode, CHAR16 *Message) {
         if (Message == NULL) {
             return EFI_NOT_IMPLEMENTED;
         }
-        return EFI_NOT_IMPLEMENTED;
+        return TauPrint(u"Warning! (%r): %s", WarningCode, Message);
     }
     return EFI_INVALID_PARAMETER;
 }
@@ -396,10 +397,10 @@ EFI_STATUS TauPrintError(EFI_STATUS ErrorCode, CHAR16 *Message) {
         return EFI_INVALID_PARAMETER;
     }
     if (EFI_ERROR(ErrorCode)) {
-        return EFI_NOT_IMPLEMENTED;
-    }
-    if (Message == NULL) {
-        return EFI_NOT_IMPLEMENTED;
+        if (Message == NULL) {
+            return EFI_NOT_IMPLEMENTED;
+        }
+        return TauPrint(u"Error (%r): %s", ErrorCode, Message);
     }
     //...
     return EFI_INVALID_PARAMETER;

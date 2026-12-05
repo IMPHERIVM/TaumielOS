@@ -11,8 +11,8 @@ donde recibe el Code, la Función que lo retorna y
 la Línea de código involucrada (o líneas).
 */
 
-#define StatusToString(Status) (CHAR16 *)
-#define TAU_PRINT_BUFFER_CAPACITY 1024;
+
+#define TAU_PRINT_BUFFER_CAPACITY 1024
 
 //Diagnostic Stuffs
 
@@ -45,7 +45,7 @@ UINTN TauVsnprintf(
 );
 
 UINTN StrLen(
-    CHAR16 *String
+    const CHAR16    *String
 );
 
 
