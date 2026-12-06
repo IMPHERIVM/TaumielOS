@@ -36,6 +36,7 @@ typedef struct {
     UINTN       Pos;
 } TauFmtOut;
 
+// Internal Functions
 
 UINTN TauVsnprintf(
     CHAR16          *Out, 
@@ -52,6 +53,16 @@ UINTN StrLen(
 EFI_STATUS TauInit(
     EFI_SYSTEM_TABLE *SystemTable
 );
+
+// Information Functions
+
+EFI_STATUS TQueryMode(
+    UINTN           ModeNumber,
+    UINTN           *Columns,
+    UINTN           *Rows
+);
+
+// Print Functions.
 
 EFI_STATUS TauPrint(
     const CHAR16    *Format,
@@ -71,6 +82,23 @@ EFI_STATUS TauPrintStatus(
     EFI_STATUS  StatusCode,
     CHAR16      *Message
 );
+
+// Attribute & Setter Functions
+
+EFI_STATUS TauSetAttr(
+    UINTN       Attribute
+    
+);
+
+EFI_STATUS TauSetCursorPosition(
+    UINTN       Column,
+    UINTN       Row
+);
+
+EFI_STATUS TauEnableCursor(
+    BOOLEAN     Visible
+);
+
 EFI_STATUS TauClearScreen(VOID);
 EFI_STATUS TauReadKey(EFI_INPUT_KEY *Key);
 #endif
