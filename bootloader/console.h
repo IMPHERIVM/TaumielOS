@@ -1,4 +1,4 @@
-//Version: Pre-Alpha 0.0.0.2
+//Version: Pre-Alpha 0.0.0.6
 #ifndef BOOT_CONSOLE_FLAG
 #define BOOT_CONSOLE_FLAG
 #include "boot.h"
@@ -50,9 +50,16 @@ UINTN StrLen(
 );
 
 
-EFI_STATUS TauInit(
+EFI_STATUS TConInit(
     EFI_SYSTEM_TABLE *SystemTable
 );
+
+// Test Function
+
+EFI_STATUS TauTestString(
+    CHAR16          *String
+);
+
 
 // Information Functions
 
@@ -70,18 +77,41 @@ EFI_STATUS TauPrint(
 );
 
 EFI_STATUS TauWPrint(
-    EFI_STATUS  WarningCode,
-    CHAR16      *Message
+    EFI_STATUS      WarningCode,
+    CHAR16          *Message
 );
 
 EFI_STATUS TauPrintError(
-    EFI_STATUS  ErrorCode,
-    CHAR16      *Message
+    EFI_STATUS      ErrorCode,
+    CHAR16          *Message
 );
 EFI_STATUS TauPrintStatus(
-    EFI_STATUS  StatusCode,
-    CHAR16      *Message
+    EFI_STATUS      StatusCode,
+    CHAR16          *Message
 );
+
+
+// *** Adicial Print Functions
+
+EFI_STATUS TauPrintEx(
+    UINTN           Attribute,
+    const CHAR16    *Format,
+    ...   
+);
+
+// ***
+
+
+// Reset Functions
+
+EFI_STATUS TauResetOut(
+    BOOLEAN     ExtendedVerification
+);
+
+EFI_STATUS TauResetIn(
+    BOOLEAN     ExtendedVerification
+);
+
 
 // Attribute & Setter Functions
 
@@ -93,6 +123,10 @@ EFI_STATUS TauSetAttr(
 EFI_STATUS TauSetCursorPosition(
     UINTN       Column,
     UINTN       Row
+);
+
+EFI_STATUS TauSetMode(
+    UINTN       ModeNumber
 );
 
 EFI_STATUS TauEnableCursor(

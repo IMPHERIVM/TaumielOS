@@ -1,6 +1,7 @@
-// Versión Pre-Alpha: 0.0.1.1
+// Versión Pre-Alpha: 0.0.8
 #include "boot.h"
 #include "console.h"
+#include "event.h"
 
 // TauGetMap realiza la obtención del mapa de memoria y realiza un análisis de casos simple
 EFI_STATUS TauGetMap(EFI_SYSTEM_TABLE *SystemTable, UINTN *MemoryMapSize, EFI_MEMORY_DESCRIPTOR *MemoryMap, UINTN *MapKey, UINTN *DescriptorSize, UINT32 *DescriptorVersion) {
@@ -29,6 +30,29 @@ EFI_STATUS TauGetMap(EFI_SYSTEM_TABLE *SystemTable, UINTN *MemoryMapSize, EFI_ME
     return EFI_SUCCESS;
 }
 
+EFI_STATUS TauInitServices(EFI_SYSTEM_TABLE *SystemTable) {
+    if (SystemTable == NULL || SystemTable->BootServices == NULL || SystemTable->RuntimeServices == NULL) {
+        return EFI_INVALID_PARAMETER;
+    }
+    EFI_STATUS ConStatus    = TConInit(SystemTable);
+    EFI_STATUS EVStatus     = TEventInit(SystemTable->BootServices);
+
+    if (EFI_ERROR(ConStatus)) {
+        return ConStatus;
+    }
+    if (EFI_ERROR(EVStatus)) {
+        return EVStatus;
+    }
+    
+    if (EFI_WARNING(ConStatus)) {
+        return ConStatus;
+    }
+    if (EFI_WARNING(EVStatus)) {
+        return EVStatus;
+    }
+    return EFI_SUCCESS;
+}
+
 
 EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable) {
     /*  ImageHandle es el identificador de la imagen .EFI que está ejecutando el firmware
@@ -47,7 +71,7 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
     Con ella revisamos si imprime en Pantalla y si se muestran caracteres.
     */
     EFI_STATUS Status;
-    Status = TauInit(SystemTable);
+    Status = TauInitServices(SystemTable);
     if (EFI_ERROR(Status)) return Status;
     
     TauPrint(u"Welcome to TauBoot, the official bootloader for Taumiel Operative System (Also known as TaumielOS)!\r\n");
@@ -90,7 +114,7 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
     
     // En caso de desbordamiento
     if (MemoryMapSize > MAX_UINTN - ExtraSize) {
-        TauPrintError(EFI_OUT_OF_RESOURCES, NULL);
+        TauPrintError(EFI_OUT_OF_RESOURCES, u"The RAM ran out of resources");
         return EFI_OUT_OF_RESOURCES;
     }
     

@@ -1,4 +1,4 @@
-// Version: Pre-Alpha 0.0.0.5
+// Version: Pre-Alpha 0.0.1.0
 #include "boot.h"
 #include "console.h"
 #include <stdarg.h>
@@ -52,61 +52,62 @@ VOID TauClearDiagnostic(VOID) {
 //Convierte un StatusCode en su versión en texto Unicode
 static const CHAR16 *StatusToString(EFI_STATUS Status) {
     switch (Status) {
-        case EFI_SUCCESS:               {return u"EFI_SUCCESS";}
+        case EFI_SUCCESS:                   {return u"EFI_SUCCESS";}
         //UEFI Errors
-        case EFI_LOAD_ERROR:            {return u"EFI_LOAD_ERROR";}
-        case EFI_INVALID_PARAMETER:     {return u"EFI_INVALID_PARAMETER";}
-        case EFI_UNSUPPORTED:           {return u"EFI_UNSUPPORTED";}
-        case EFI_BAD_BUFFER_SIZE:       {return u"EFI_BAD_BUFFER_SIZE";}
-        case EFI_BUFFER_TOO_SMALL:      {return u"EFI_BUFFER_TOO_SMALL";}
-        case EFI_NOT_READY:             {return u"EFI_NOT_READY";}
-        case EFI_DEVICE_ERROR:          {return u"EFI_DEVICE_ERROR";}
-        case EFI_WRITE_PROTECTED:       {return u"EFI_WRITE_PROTECTED";}
-        case EFI_OUT_OF_RESOURCES:      {return u"EFI_OUT_OF_RESOURCES";}
-        case EFI_VOLUME_CORRUPTED:      {return u"EFI_VOLUME_CORRUPTED";}
-        case EFI_VOLUME_FULL:           {return u"EFI_VOLUME_FULL";}
-        case EFI_NO_MEDIA:              {return u"EFI_NO_MEDIA";} 
-        case EFI_MEDIA_CHANGED:         {return u"EFI_MEDIA_CHANGED";}
-        case EFI_NOT_FOUND:             {return u"EFI_NOT_FOUND";}
-        case EFI_ACCESS_DENIED:         {return u"EFI_ACCESS_DENIED";}
-        case EFI_NO_RESPONSE:           {return u"EFI_NO_RESPONSE";}
-        case EFI_NO_MAPPING:            {return u"EFI_NO_MAPPING";}
-        case EFI_TIMEOUT:               {return u"EFI_TIMEOUT";}
-        case EFI_NOT_STARTED:           {return u"EFI_NOT_STARTED";}
-        case EFI_ALREADY_STARTED:       {return u"EFI_ALREADY_STARTED";}
-        case EFI_ABORTED:               {return u"EFI_ABORTED";}
-        case EFI_ICMP_ERROR:            {return u"EFI_ICMP_ERROR";}
-        case EFI_TFTP_ERROR:            {return u"EFI_TFTP_ERROR";}
-        case EFI_PROTOCOL_ERROR:        {return u"EFI_PROTOCOL_ERROR";}
-        case EFI_INCOMPATIBLE_VERSION:  {return u"EFI_INCOMPATIBLE_VERSION";}
-        case EFI_SECURITY_VIOLATION:    {return u"EFI_SECURITY_VIOLATION";}
-        case EFI_CRC_ERROR:             {return u"EFI_CRC_ERROR";}
-        case EFI_END_OF_MEDIA:          {return u"EFI_END_OF_MEDIA";}
-        case EFI_END_OF_FILE:           {return u"EFI_END_OF_FILE";}
-        case EFI_INVALID_LANGUAGE:      {return u"EFI_INVALID_LANGUAGE";}
-        case EFI_COMPROMISED_DATA:      {return u"EFI_COMPROMISED_DATA";}
-        case EFI_IP_ADDRESS_CONFLICT:   {return u"EFI_IP_ADDRESS_CONFLICT";}
-        case EFI_HTTP_ERROR:            {return u"EFI_HTTP_ERROR";}
+        case EFI_LOAD_ERROR:                {return u"EFI_LOAD_ERROR";}
+        case EFI_INVALID_PARAMETER:         {return u"EFI_INVALID_PARAMETER";}
+        case EFI_UNSUPPORTED:               {return u"EFI_UNSUPPORTED";}
+        case EFI_BAD_BUFFER_SIZE:           {return u"EFI_BAD_BUFFER_SIZE";}
+        case EFI_BUFFER_TOO_SMALL:          {return u"EFI_BUFFER_TOO_SMALL";}
+        case EFI_NOT_READY:                 {return u"EFI_NOT_READY";}
+        case EFI_DEVICE_ERROR:              {return u"EFI_DEVICE_ERROR";}
+        case EFI_WRITE_PROTECTED:           {return u"EFI_WRITE_PROTECTED";}
+        case EFI_OUT_OF_RESOURCES:          {return u"EFI_OUT_OF_RESOURCES";}
+        case EFI_VOLUME_CORRUPTED:          {return u"EFI_VOLUME_CORRUPTED";}
+        case EFI_VOLUME_FULL:               {return u"EFI_VOLUME_FULL";}
+        case EFI_NO_MEDIA:                  {return u"EFI_NO_MEDIA";} 
+        case EFI_MEDIA_CHANGED:             {return u"EFI_MEDIA_CHANGED";}
+        case EFI_NOT_FOUND:                 {return u"EFI_NOT_FOUND";}
+        case EFI_ACCESS_DENIED:             {return u"EFI_ACCESS_DENIED";}
+        case EFI_NO_RESPONSE:               {return u"EFI_NO_RESPONSE";}
+        case EFI_NO_MAPPING:                {return u"EFI_NO_MAPPING";}
+        case EFI_TIMEOUT:                   {return u"EFI_TIMEOUT";}
+        case EFI_NOT_STARTED:               {return u"EFI_NOT_STARTED";}
+        case EFI_ALREADY_STARTED:           {return u"EFI_ALREADY_STARTED";}
+        case EFI_ABORTED:                   {return u"EFI_ABORTED";}
+        case EFI_ICMP_ERROR:                {return u"EFI_ICMP_ERROR";}
+        case EFI_TFTP_ERROR:                {return u"EFI_TFTP_ERROR";}
+        case EFI_PROTOCOL_ERROR:            {return u"EFI_PROTOCOL_ERROR";}
+        case EFI_INCOMPATIBLE_VERSION:      {return u"EFI_INCOMPATIBLE_VERSION";}
+        case EFI_SECURITY_VIOLATION:        {return u"EFI_SECURITY_VIOLATION";}
+        case EFI_CRC_ERROR:                 {return u"EFI_CRC_ERROR";}
+        case EFI_END_OF_MEDIA:              {return u"EFI_END_OF_MEDIA";}
+        case EFI_END_OF_FILE:               {return u"EFI_END_OF_FILE";}
+        case EFI_INVALID_LANGUAGE:          {return u"EFI_INVALID_LANGUAGE";}
+        case EFI_COMPROMISED_DATA:          {return u"EFI_COMPROMISED_DATA";}
+        case EFI_IP_ADDRESS_CONFLICT:       {return u"EFI_IP_ADDRESS_CONFLICT";}
+        case EFI_HTTP_ERROR:                {return u"EFI_HTTP_ERROR";}
         
         //UEFI Warnings
-        case EFI_WARN_UNKNOWN_GLYPH:    {return u"EFI_WARN_UNKNOWN_GLYPH";}
-        case EFI_WARN_DELETE_FAILURE:   {return u"EFI_WARN_DELETE_FAILURE";}
-        case EFI_WARN_WRITE_FAILURE:    {return u"EFI_WARN_WRITE_FAILURE";}
-        case EFI_WARN_BUFFER_TOO_SMALL: {return u"EFI_WARN_BUFFER_TOO_SMALL";}
-        case EFI_WARN_STALE_DATA:       {return u"EFI_WARN_STALE_DATA";}
-        case EFI_WARN_FILE_SYSTEM:      {return u"EFI_WARN_FILE_SYSTEM";}
-        case EFI_WARN_RESET_REQUIRED:   {return u"EFI_WARN_RESET_REQUIRED";}
+        case EFI_WARN_UNKNOWN_GLYPH:        {return u"EFI_WARN_UNKNOWN_GLYPH";}
+        case EFI_WARN_DELETE_FAILURE:       {return u"EFI_WARN_DELETE_FAILURE";}
+        case EFI_WARN_WRITE_FAILURE:        {return u"EFI_WARN_WRITE_FAILURE";}
+        case EFI_WARN_BUFFER_TOO_SMALL:     {return u"EFI_WARN_BUFFER_TOO_SMALL";}
+        case EFI_WARN_STALE_DATA:           {return u"EFI_WARN_STALE_DATA";}
+        case EFI_WARN_FILE_SYSTEM:          {return u"EFI_WARN_FILE_SYSTEM";}
+        case EFI_WARN_RESET_REQUIRED:       {return u"EFI_WARN_RESET_REQUIRED";}
 
         //TaumielBase
-        case TAU_CODE_BASE:             {return u"TAU_CODE_BASE";}
+        case TAU_CODE_BASE:                 {return u"TAU_CODE_BASE";}
 
         //Taumiel Custom Errors
-        case EFI_NOT_IMPLEMENTED:       {return u"EFI_NOT_IMPLEMENTED";}
+        case EFI_NOT_IMPLEMENTED:           {return u"EFI_NOT_IMPLEMENTED";}
 
         //Taumiel CustomWarnings
-        case EFI_WARN_NULL_POINTER:     {return u"EFI_WARN_NULL_POINTER";}
+        case EFI_WARN_NULL_POINTER:         {return u"EFI_WARN_NULL_POINTER";}
+        case EFI_WARN_TESTER_UNAVAILABLE:   {return u"EFI_WARN_TESTER_UNAVAILABLE";}
 
-        default:                        {return u"EFI_UNKNOWN";}
+        default:                            {return u"EFI_UNKNOWN";}
     }
 }
 
@@ -178,12 +179,79 @@ static VOID TauFmtStatus(TauFmtOut *O, EFI_STATUS Status) {
     TauFmtPut(O, u')');
 }
 
+static EFI_STATUS TauVPrint(const CHAR16 *Format, va_list Args) {
+    if (TauCout == NULL) {
+        TauRecordDiag(EFI_NOT_READY, __FILE__, __func__, __LINE__, "NotReady (Error): Console not initialized");
+        return EFI_NOT_READY;
+    }
+
+    if (TauCout->OutputString == NULL) {
+        TauRecordDiag(EFI_UNSUPPORTED, __FILE__, __func__, __LINE__, "Unsupported (Error): OutputString protocol is unavailable");
+        return EFI_UNSUPPORTED;
+    }
+
+    BOOLEAN WasNull = (Format == NULL);
+
+    CHAR16 *String = TauPrintBuffer;
+
+    UINTN Length = TauVsnprintf(TauPrintBuffer, TAU_PRINT_BUFFER_CAPACITY, Format, Args);
+
+    // Checking whether TestString is available.
+    BOOLEAN TesterAvailable = (TauCout->TestString != NULL);
+
+    if (TesterAvailable) {
+        EFI_STATUS TestStatus = TauTestString(String);
+
+        // TestString is advisory: OutputString is still attempted.
+        if (TestStatus != EFI_SUCCESS) {
+            TauRecordDiag(TestStatus, __FILE__, __func__, __LINE__, "TestString could not fully validate the output string");
+        }
+    }
+
+    // Executing OutputString.
+    EFI_STATUS Status = TauCout->OutputString(TauCout, String);
+
+    if (EFI_ERROR(Status)) {
+        TauRecordDiag(Status, __FILE__, __func__, __LINE__, "Error returned by OutputString");
+        return Status;
+    }
+
+    // Buffer truncation.
+    if (Length >= TAU_PRINT_BUFFER_CAPACITY) {
+        TauRecordDiag(EFI_WARN_BUFFER_TOO_SMALL, __FILE__, __func__, __LINE__, "The output string was truncated because the buffer was too small");
+        return EFI_WARN_BUFFER_TOO_SMALL;
+    }
+
+    // Firmware could not render some characters.
+    if (Status == EFI_WARN_UNKNOWN_GLYPH) {
+        TauRecordDiag(EFI_WARN_UNKNOWN_GLYPH, __FILE__, __func__, __LINE__, "Some characters could not be rendered");
+        return EFI_WARN_UNKNOWN_GLYPH;
+    }
+
+    if (EFI_WARNING(Status)) {
+        TauRecordDiag( Status, __FILE__, __func__, __LINE__, "Warning returned by OutputString");
+        return Status;
+    }
+
+    if (WasNull) {
+        TauRecordDiag(EFI_WARN_NULL_POINTER, __FILE__, __func__, __LINE__, "TauVPrint received a NULL format pointer");
+        return EFI_WARN_NULL_POINTER;
+    }
+
+    if (!TesterAvailable) {
+        TauRecordDiag(EFI_WARN_TESTER_UNAVAILABLE, __FILE__, __func__, __LINE__, "TestString protocol is actually unavailable");
+        return EFI_WARN_TESTER_UNAVAILABLE;
+    }
+
+    return EFI_SUCCESS;
+}
+
 
 //
 //Initializer
 //
 
-EFI_STATUS TauInit(EFI_SYSTEM_TABLE *SystemTable) {
+EFI_STATUS TConInit(EFI_SYSTEM_TABLE *SystemTable) {
     if (SystemTable == NULL) {
         TauRecordDiag(EFI_NOT_READY, __FILE__, __func__, __LINE__, "Console not initialized.");
         return EFI_INVALID_PARAMETER;
@@ -280,7 +348,7 @@ UINTN TauVsnprintf(CHAR16 *Out, UINTN Cap, const CHAR16 *Fmt, va_list ap) {
                 TauFmtHex(&O, Value, TRUE, 0);
                 break;
             }
-            case u'r': {
+            case u'r': { // UEFI
                 EFI_STATUS Status = va_arg(args, EFI_STATUS);
                 TauFmtStatus(&O, Status);
                 break;
@@ -307,10 +375,49 @@ UINTN TauVsnprintf(CHAR16 *Out, UINTN Cap, const CHAR16 *Fmt, va_list ap) {
     return O.Pos;
 }
 
+
  
 // 
 // Public Functions
 //
+
+// Test Function
+
+EFI_STATUS TauTestString(CHAR16 *String) {
+    if (TauCout == NULL) {
+        TauRecordDiag(EFI_NOT_READY, __FILE__, __func__, __LINE__, "NotReady (Error): Console not initialized");
+        return EFI_NOT_READY;
+    }
+
+    if (String == NULL) {
+        TauRecordDiag(EFI_INVALID_PARAMETER, __FILE__, __func__, __LINE__, "InvalidParameter(Error): TauTestString() requires a valid string pointer");
+        return EFI_INVALID_PARAMETER;
+    }
+
+    if (TauCout->TestString == NULL) {
+        TauRecordDiag(EFI_UNSUPPORTED, __FILE__, __func__, __LINE__, "Unsupported (Error): TestString protocol is actually unavailable");
+        return EFI_UNSUPPORTED;
+    }
+
+    EFI_STATUS Status = TauCout->TestString(TauCout, String);
+
+    if (Status == EFI_UNSUPPORTED) {
+        TauRecordDiag(EFI_UNSUPPORTED, __FILE__, __func__, __LINE__, "Unsupported (Error): Some of the Characters in the string cannot be rendered by one or more of the output devices");
+        return EFI_UNSUPPORTED;
+    }
+
+    if (EFI_ERROR(Status)) {
+        TauRecordDiag(Status, __FILE__, __func__, __LINE__, "Unknown Error due to TestString");
+        return Status;
+    }
+    if (EFI_WARNING(Status)) {
+        TauRecordDiag(Status, __FILE__, __func__, __LINE__, "Unknown Warning due to TestString");
+        return Status;
+    }
+
+    return EFI_SUCCESS;
+}
+
 
 
 //Information Functions
@@ -357,70 +464,20 @@ EFI_STATUS TQueryMode(UINTN ModeNumber, UINTN *Column, UINTN *Row) {
 }
 
 
+//
 // Print Functions
-EFI_STATUS TauPrint(const CHAR16 *Format, ...){
-    if (TauCout == NULL) {
-        TauRecordDiag(EFI_NOT_READY, __FILE__, __func__, __LINE__, "NotReady (Error): Console not initialized");
-        return EFI_NOT_READY;
-    }
-    
-    
-    // Flag for a possible Nullptr receive in CHAR16 *String.
-    BOOLEAN WasNull = (Format == NULL);
-    CHAR16 *String = TauPrintBuffer;
+//
 
+EFI_STATUS TauPrint(const CHAR16 *Format, ...){
     va_list args;
+
     va_start(args, Format);
 
-    UINTN Length = TauVsnprintf(TauPrintBuffer, TAU_PRINT_BUFFER_CAPACITY, Format, args);
+    EFI_STATUS Status = TauVPrint(Format, args);
 
     va_end(args);
     
-    
-    
-    // Executing the OutputString Protocol inside SimpleTextOutputProtocol (ConOut), and tracking its Status Code.
-    EFI_STATUS Status = TauCout->OutputString(TauCout, String);
-    
-    // List of possible errors acording to the UEFI spec.
-    if (Status == EFI_DEVICE_ERROR) {
-        TauRecordDiag(EFI_DEVICE_ERROR, __FILE__, __func__, __LINE__, "DeviceError (Error): OutputString fail to output the text");
-        return Status;
-    }
-    if (Status == EFI_UNSUPPORTED) {
-        TauRecordDiag(EFI_UNSUPPORTED, __FILE__, __func__, __LINE__, "Unsupported (Error): The Output device's mode is not currently in a defined text mode");
-        return Status;
-    }
-
-    // In case of new errors or uknown ones, report the current error and its Status Code. 
-    if (EFI_ERROR(Status)) {
-        TauRecordDiag(Status, __FILE__, __func__, __LINE__, "Unknown Error due to OutputString");
-        return Status;
-    }
-
-    //The only possible Warning acording to the UEFI spec
-    if (Length > 1023) {
-        TauRecordDiag(EFI_WARN_BUFFER_TOO_SMALL, __FILE__, __func__, __LINE__, "WarnBufferTooSmall (Warning): The Buffer of the input string was too small for it.");
-        return Status;   
-    }
-    if (Status == EFI_WARN_UNKNOWN_GLYPH) {
-        TauRecordDiag(EFI_WARN_UNKNOWN_GLYPH, __FILE__, __func__, __LINE__, "UnknownGlyph (Warning): Some of the characters in the string could not be rendered and were skipped");
-        return Status;
-    }
-
-    //In case of any other warning, report and tracking the Status Code.
-    if (EFI_WARNING(Status)) {
-        TauRecordDiag(Status, __FILE__, __func__, __LINE__, "Unknown Warning due to OutputString");
-        return Status;
-    }
-
-    //If the *String is a nullptr, record a custom warning, and return its own Status Code.
-    if (WasNull) {
-        TauRecordDiag(EFI_WARN_NULL_POINTER, __FILE__, __func__, __LINE__, "NullPointerString (Warning): TauPrint() received a nullptr");
-        return EFI_WARN_NULL_POINTER;
-    }
-    
-    // Execution Clean
-    return EFI_SUCCESS;
+    return Status;
 }
 
 
@@ -434,6 +491,10 @@ EFI_STATUS TauWPrint(EFI_STATUS WarningCode, CHAR16 *Message) {
         TauRecordDiag(EFI_INVALID_PARAMETER, __FILE__, __func__, __LINE__, "InvalidParameter (Error): TauWPrint() expected a WarningCode.");
         return EFI_INVALID_PARAMETER;
     }
+    UINTN Color = EFI_TEXT_ATTR(EFI_RED, EFI_YELLOW);
+    TauPrint(u"\n[");
+    TauPrintEx(Color, u"WARNING");
+    TauPrint(u"] ");
     if (Message == NULL) {
         return TauPrint(u"Warning! (%r)", WarningCode);
     }
@@ -446,16 +507,130 @@ EFI_STATUS TauPrintError(EFI_STATUS ErrorCode, CHAR16 *Message) {
         TauRecordDiag(EFI_INVALID_PARAMETER, __FILE__, __func__, __LINE__, "InvalidParameter (Error): TauPrintError() expected an ErrorCode.");
         return EFI_INVALID_PARAMETER;
     }
+    UINTN Color = EFI_TEXT_ATTR(EFI_RED, EFI_BLACK);
+    TauPrint(u"\n[");
+    TauPrintEx(Color, u"Error");
+    TauPrint(u"] ");
     if (Message == NULL) {
-        return TauPrint(u"Error (%r)", ErrorCode);
+        return TauPrint(u"%r", ErrorCode);
     }
-    return TauPrint(u"Error (%r): %s", ErrorCode, Message);
+    return TauPrint(u"%r: %s", ErrorCode, Message);
 }
 
-EFI_STATUS TauPrintStatus(EFI_STATUS StatusCode, CHAR16 *Message){
+EFI_STATUS TauPrintStatus(EFI_STATUS StatusCode, CHAR16 *Message) {
     if (TauCout == NULL) return EFI_NOT_READY;
     if (Message == NULL) return TauPrint(u"Status Code : %r", StatusCode);
     return TauPrint(u"Status Code (%r): %s", StatusCode, Message);
+}
+
+// *** Adtional Print Functions
+
+EFI_STATUS TauPrintEx(UINTN Attribute, const CHAR16 *Format, ...) {
+    if (TauCout == NULL) {
+        TauRecordDiag(EFI_NOT_READY, __FILE__, __func__, __LINE__, "NotReady (Error): Console not initialized");
+        return EFI_NOT_READY;
+    }
+    if (TauCout->Mode == NULL) {
+        TauRecordDiag(EFI_UNSUPPORTED, __FILE__, __func__, __LINE__, "Unsupported (Error): TextMode is actually unavailable");
+        return EFI_UNSUPPORTED;
+    } 
+    // Saving the current Attribute Mode
+    INT32 CurrentAttr = TauCout->Mode->Attribute;
+    
+    // Set the Attribute into the new value
+    EFI_STATUS AttributeStatus = TauSetAttr(Attribute);
+
+    if (EFI_ERROR(AttributeStatus) || EFI_WARNING(AttributeStatus)) {
+        return AttributeStatus;
+    } 
+
+    //Printing the message
+    va_list args;
+    va_start(args, Format);
+    EFI_STATUS Status = TauVPrint(Format, args);
+    va_end(args);
+
+    // Retrieving the Previous Attribute Mode
+    AttributeStatus = TauSetAttr((UINTN)CurrentAttr);
+
+    if (EFI_ERROR(Status)) {    
+        return Status;
+    }
+    if (EFI_ERROR(AttributeStatus)) {
+        return AttributeStatus;
+    }
+
+    if (EFI_WARNING(Status)) {
+        return Status;
+    }
+
+    if (EFI_WARNING(AttributeStatus)) {
+        return AttributeStatus;
+    }
+
+    return EFI_SUCCESS;
+}
+
+
+
+// Reset Functions
+
+EFI_STATUS TauResetOut(BOOLEAN ExtendedVerification) {
+    if (TauCout == NULL) {
+        TauRecordDiag(EFI_NOT_READY, __FILE__, __func__, __LINE__, "NotReady (Error): Console not initialized");
+        return EFI_NOT_READY;
+    }
+    if (TauCout->Reset == NULL) {
+        TauRecordDiag(EFI_UNSUPPORTED, __FILE__, __func__, __LINE__, "Unsupported (Error): ResetOutput protocol is actually unavailable");
+        return EFI_UNSUPPORTED;
+    }
+    EFI_STATUS Status = TauCout->Reset(TauCout, ExtendedVerification);
+
+    if (Status == EFI_DEVICE_ERROR) {
+        TauRecordDiag(EFI_DEVICE_ERROR, __FILE__, __func__, __LINE__, "DeviceError (Error): The Device is not functioning correctly and could not be reset");
+        return EFI_DEVICE_ERROR;
+    }
+
+    if (EFI_ERROR(Status)) {
+        TauRecordDiag(Status, __FILE__, __func__, __LINE__, "Unknown Error due to ResetOutput");
+        return Status;
+    }
+    if (EFI_WARNING(Status)) {
+        TauRecordDiag(Status, __FILE__, __func__, __LINE__, "Unknown Warning due to ResetOutput");
+        return Status;
+    }
+
+    return EFI_SUCCESS;
+
+}
+
+EFI_STATUS TauResetIn(BOOLEAN ExtendedVerification) {
+    if (TauCin == NULL) {
+        TauRecordDiag(EFI_NOT_READY, __FILE__, __func__, __LINE__, "NotReady (Error): Console not initialized");
+        return EFI_NOT_READY;
+    }
+    if (TauCin->Reset == NULL) {
+        TauRecordDiag(EFI_UNSUPPORTED, __FILE__, __func__, __LINE__, "Unsupported (Error): ResetInput protocol is actually unavailable");
+        return EFI_UNSUPPORTED;
+    }
+
+    EFI_STATUS Status = TauCin->Reset(TauCin, ExtendedVerification);
+
+    if (Status == EFI_DEVICE_ERROR) {
+        TauRecordDiag(EFI_DEVICE_ERROR, __FILE__, __func__, __LINE__, "DeviceError (Error): The Device is not functioning correctly and could not be reset");
+        return EFI_DEVICE_ERROR;
+    }
+
+    if (EFI_ERROR(Status)) {
+        TauRecordDiag(Status, __FILE__, __func__, __LINE__, "Unknown Error due to ResetInput");
+        return Status;
+    }
+    if (EFI_WARNING(Status)) {
+        TauRecordDiag(Status, __FILE__, __func__, __LINE__, "Unknown Warning due to ResetInput");
+        return Status;
+    }
+
+    return EFI_SUCCESS;
 }
 
 
@@ -494,6 +669,43 @@ EFI_STATUS TauSetAttr(UINTN Attribute) {
     return EFI_SUCCESS;
 }
 
+EFI_STATUS TauSetMode(UINTN ModeNumber) {
+    if (TauCout == NULL) {
+        TauRecordDiag(EFI_NOT_READY, __FILE__, __func__, __LINE__, "NotReady (Error): Console not initialized");
+        return EFI_NOT_READY;
+    }
+
+    if (TauCout->SetMode == NULL) {
+        TauRecordDiag(EFI_UNSUPPORTED, __FILE__, __func__, __LINE__, "Unsupported (Error): SetMode protocol is actually unavailable");
+        return EFI_UNSUPPORTED;
+    }
+
+    EFI_STATUS Status = TauCout->SetMode(TauCout, ModeNumber);
+
+    if (Status == EFI_DEVICE_ERROR) {
+        TauRecordDiag(EFI_DEVICE_ERROR, __FILE__, __func__, __LINE__, "DeviceError (Error): The device could'nt complete the request");
+        return EFI_DEVICE_ERROR;
+    }
+
+    if (Status == EFI_UNSUPPORTED) {
+        TauRecordDiag(EFI_UNSUPPORTED, __FILE__, __func__, __LINE__, "Unsupported (Error): The Mode Number was not valid");
+        return EFI_UNSUPPORTED;
+    }
+
+    if (EFI_ERROR(Status)) {
+        TauRecordDiag(Status, __FILE__, __func__, __LINE__, "Unknown Error due to SetMode");
+        return Status;
+    }
+
+    if (EFI_WARNING(Status)) {
+        TauRecordDiag(Status, __FILE__, __func__, __LINE__, "Unknown Warning due to SetMode");
+        return Status;
+    }
+
+
+
+    return EFI_SUCCESS;
+}
 
 EFI_STATUS TauSetCursorPosition(UINTN Column, UINTN Row) {
     if (TauCout == NULL) {
@@ -598,6 +810,10 @@ EFI_STATUS TauClearScreen(VOID) {
     if (TauCout == NULL) {
         TauRecordDiag(EFI_NOT_READY, __FILE__, __func__, __LINE__, "NotReady (Error): Console not initialized");
         return EFI_NOT_READY;
+    }
+    if (TauCout->ClearScreen == NULL) {
+        TauRecordDiag(EFI_UNSUPPORTED, __FILE__, __func__, __LINE__, "Unsupported (Error): ClearScreen protocol is actually unavailable");
+        return EFI_UNSUPPORTED;
     }
     EFI_STATUS Status = TauCout->ClearScreen(TauCout);
     if (Status == EFI_DEVICE_ERROR) {
