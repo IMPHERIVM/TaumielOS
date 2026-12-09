@@ -254,7 +254,7 @@ static EFI_STATUS TauVPrint(const CHAR16 *Format, va_list Args) {
 EFI_STATUS TConInit(EFI_SYSTEM_TABLE *SystemTable) {
     if (SystemTable == NULL) {
         TauRecordDiag(EFI_NOT_READY, __FILE__, __func__, __LINE__, "Console not initialized.");
-        return EFI_INVALID_PARAMETER;
+        return EFI_NOT_READY;
     }
     if (SystemTable->ConOut == NULL || SystemTable->ConIn == NULL) {
         return EFI_UNSUPPORTED;
@@ -276,18 +276,42 @@ EFI_STATUS TConInit(EFI_SYSTEM_TABLE *SystemTable) {
     functionalities of the Printing Services.
     */
 
-    EFI_STATUS Status = TauPrint(u"Checking string services...%u%d%r%x%X%c%s%%\r\n", (UINTN)(32), (INTN)(-2), EFI_NOT_IMPLEMENTED, EFI_BLUE, EFI_GREEN, u'h', u"Hola");
-    if (Status != EFI_SUCCESS && !EFI_WARNING(Status)) return Status;
+    EFI_STATUS Status = TauPrint(u"Checking string services...%u%d%r%x%X%c%s%%\r\n", (UINTN)(32), -2, EFI_NOT_IMPLEMENTED,(UINTN)EFI_BLUE, (UINTN)EFI_GREEN, u'h', u"Hola");
+    if (Status != EFI_SUCCESS && !EFI_WARNING(Status)) {
+        TauCin = NULL;
+        TauCout = NULL;
+        return Status;
+    }
     Status = TauPrintEx(EFI_BLUE, u"Checking Colored string output\r\n");
-    if (Status != EFI_SUCCESS && !EFI_WARNING(Status)) return Status;
+    if (Status != EFI_SUCCESS && !EFI_WARNING(Status)) {
+        TauCin = NULL;
+        TauCout = NULL;
+        return Status;
+    }
     Status = TauPrintError(EFI_INVALID_PARAMETER, u"Checking Error printing\r\n");
-    if (Status != EFI_SUCCESS && !EFI_WARNING(Status)) return Status;
+    if (Status != EFI_SUCCESS && !EFI_WARNING(Status)) {
+        TauCin = NULL;
+        TauCout = NULL;
+        return Status;
+    }
     Status = TauWPrint(EFI_WARN_NULL_POINTER, u"Checking Warnings printing\r\n");
-    if (Status != EFI_SUCCESS && !EFI_WARNING(Status)) return Status;
+    if (Status != EFI_SUCCESS && !EFI_WARNING(Status)) {
+        TauCin = NULL;
+        TauCout = NULL;
+        return Status;
+    }
     Status = TauPrintStatus(EFI_SUCCESS, u"Checking StatusCode Printing\r\n");
-    if (Status != EFI_SUCCESS && !EFI_WARNING(Status)) return Status;
+    if (Status != EFI_SUCCESS && !EFI_WARNING(Status)) {
+        TauCin = NULL;
+        TauCout = NULL;
+        return Status;
+    }
     Status = TauClearScreen(); // Checking the final Protocol and cleaning the screen.
-    if (Status != EFI_SUCCESS && !EFI_WARNING(Status)) return Status;
+    if (Status != EFI_SUCCESS && !EFI_WARNING(Status)) {
+        TauCin = NULL;
+        TauCout = NULL;
+        return Status;
+    }
     return EFI_SUCCESS;
 }
 
