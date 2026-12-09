@@ -561,6 +561,11 @@ typedef EFI_STATUS (EFIAPI *EFI_FREE_POOL) ( //Liberar el Pool
 );
 
 
+// TaumielOS Specific Memory Treatment
+
+
+
+
 
 
 

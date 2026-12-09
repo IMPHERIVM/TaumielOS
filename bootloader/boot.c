@@ -47,9 +47,19 @@ EFI_STATUS TauInitServices(EFI_SYSTEM_TABLE *SystemTable) {
     if (EFI_WARNING(ConStatus)) {
         return ConStatus;
     }
+    UINTN Color = EFI_TEXT_ATTR(EFI_GREEN, EFI_BLACK);
+    TauPrint(u"[");
+    TauPrintEx(Color, u"OK");
+    TauPrint(u"] Simple String Services initiated correctly.\r\n");
+
     if (EFI_WARNING(EVStatus)) {
         return EVStatus;
     }
+
+    TauPrint(u"[");
+    TauPrintEx(Color, u"OK");
+    TauPrint(u"] Event Services initiated correctly.\r\n");
+
     return EFI_SUCCESS;
 }
 
@@ -93,7 +103,7 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
     //Revisamos los Sistemas críticos para esta etapa.
     if (SystemTable->BootServices->AllocatePool == NULL ||
         SystemTable->BootServices->FreePool     == NULL) {
-        TauPrintError(EFI_INVALID_PARAMETER, NULL);
+        TauPrintError(EFI_INVALID_PARAMETER, u"Pool related protocols currently not available.\r\n");
         return EFI_INVALID_PARAMETER;
     }
 
@@ -114,7 +124,7 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
     
     // En caso de desbordamiento
     if (MemoryMapSize > MAX_UINTN - ExtraSize) {
-        TauPrintError(EFI_OUT_OF_RESOURCES, u"The RAM ran out of resources");
+        TauPrintError(EFI_OUT_OF_RESOURCES, u"The RAM ran out of resources.\r\n");
         return EFI_OUT_OF_RESOURCES;
     }
     
@@ -197,16 +207,43 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
             TauPrintError(EFI_COMPROMISED_DATA, NULL);
             return EFI_COMPROMISED_DATA;
         }
+        // Aunque la división, por algún casual, es exacta, pero el tamaño de DescriptorSize no es el correcto, seguimos teniendo un problema
+        if (DescriptorSize < sizeof(EFI_MEMORY_DESCRIPTOR)) {
+            Status = SystemTable->BootServices->FreePool(MemoryMapBuffer);
+            if (EFI_ERROR(Status)) return Status;  
+            TauPrintError(EFI_COMPROMISED_DATA, NULL);
+            return EFI_COMPROMISED_DATA;
+        }
 
         UINTN NumEntries = MemoryMapSize / DescriptorSize;
         UINT8 *Cursor = (UINT8 *)MemoryMap;
         for (UINTN i = 0; i < NumEntries; i++, Cursor += DescriptorSize) {
-            EFI_MEMORY_DESCRIPTOR *ActualDesc = (EFI_MEMORY_DESCRIPTOR *)Cursor;
+            
             // --- Análisis del descriptor ---
             // Desc->Type           (ej. EfiConventionalMemory, EfiLoaderData, etc.)
             // Desc->PhysicalStart  (dirección física de inicio, en UEFI igual a la virtual)
             // Desc->NumberOfPages  (número de páginas de 4KB)
             // Desc->Attribute      (atributos de memoria) 
+            EFI_MEMORY_DESCRIPTOR *ActualDesc = (EFI_MEMORY_DESCRIPTOR *)Cursor;
+            TauPrint(u"Region no.%u\n", i);
+            TauPrint(u"Region Type: %X", (UINTN)(ActualDesc->Type));
+            if (ActualDesc->NumberOfPages == 0 || (ActualDesc->PhysicalStart & EFI_PAGE_MASK) != 0 || ActualDesc->NumberOfPages > (MAX_UINT64 - ActualDesc->PhysicalStart) / EFI_PAGE_SIZE) {
+                TauPrintError(EFI_COMPROMISED_DATA, u"A Descriptor does not acomplished one or more of the following requirements: \r\n 1) Positive NumberOfPages\r\n 2) PhysicalStart is alligned with EFI_PAGE_SIZE\r\n 3) Can't overflow the UINT64 Data Type\r\n");
+                return EFI_COMPROMISED_DATA;
+            }
+            UINT64 RegionSize = (ActualDesc->NumberOfPages) * EFI_PAGE_SIZE;
+            UINT64 RegionEnd  = RegionSize + (ActualDesc->PhysicalStart); 
+            
+            TauPrint(u"Region Start: %X\n", (UINTN)ActualDesc->PhysicalStart);
+            TauPrint(u"Region End: %X\n", (UINTN)RegionEnd);
+            TauPrint(u"Region Pages: %u\n", (UINTN)ActualDesc->NumberOfPages);
+            
+            if (ActualDesc->Attribute & EFI_MEMORY_RUNTIME) {
+                TauPrint(u"Region %u needs runtime memory's treatment\n", i);
+            }
+            
+
+            
         }
         Status = SystemTable->BootServices->FreePool(MemoryMapBuffer);
         if (EFI_ERROR(Status)) return Status;

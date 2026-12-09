@@ -9,8 +9,8 @@
 //
 
 /*  
-The main boot.c file operates the TauInit() function, then the TauCin and TauCout pointers initializes,
-In case of one of them (or both) were still nullptr, The TauInit() function does not initializes due to no
+The main boot.c file operates the TConInit() function, then the TauCin and TauCout pointers initializes,
+In case of one of them (or both) were still nullptr, The TConInit() function does not initializes due to no
 function calling or due to some Internal Error with the Firmware or the Output/Input Device. 
 */
 
@@ -266,6 +266,28 @@ EFI_STATUS TConInit(EFI_SYSTEM_TABLE *SystemTable) {
     }
     TauCout = SystemTable->ConOut;
     TauCin = SystemTable->ConIn;
+
+    /*
+    To Be Extra Cautious, we check all the Output String services, with all the functions implemented by TauBoot.
+    With that, we expect that the system is running properly and therefore we don't need to worry about returning
+    error codes in the printing functions.
+    If something in this stage is returning an error we return the following StatusCode, if this is a warning or 
+    EFI_SUCCESS we simply return EFI_SUCCESS in TConInit, cause the possible warnings does not affect the general
+    functionalities of the Printing Services.
+    */
+
+    EFI_STATUS Status = TauPrint(u"Checking string services...%u%d%r%x%X%c%s%%\r\n", (UINTN)(32), (INTN)(-2), EFI_NOT_IMPLEMENTED, EFI_BLUE, EFI_GREEN, u'h', u"Hola");
+    if (Status != EFI_SUCCESS && !EFI_WARNING(Status)) return Status;
+    Status = TauPrintEx(EFI_BLUE, u"Checking Colored string output\r\n");
+    if (Status != EFI_SUCCESS && !EFI_WARNING(Status)) return Status;
+    Status = TauPrintError(EFI_INVALID_PARAMETER, u"Checking Error printing\r\n");
+    if (Status != EFI_SUCCESS && !EFI_WARNING(Status)) return Status;
+    Status = TauWPrint(EFI_WARN_NULL_POINTER, u"Checking Warnings printing\r\n");
+    if (Status != EFI_SUCCESS && !EFI_WARNING(Status)) return Status;
+    Status = TauPrintStatus(EFI_SUCCESS, u"Checking StatusCode Printing\r\n");
+    if (Status != EFI_SUCCESS && !EFI_WARNING(Status)) return Status;
+    Status = TauClearScreen(); // Checking the final Protocol and cleaning the screen.
+    if (Status != EFI_SUCCESS && !EFI_WARNING(Status)) return Status;
     return EFI_SUCCESS;
 }
 
@@ -487,6 +509,8 @@ EFI_STATUS TauWPrint(EFI_STATUS WarningCode, CHAR16 *Message) {
         TauRecordDiag(EFI_NOT_READY, __FILE__, __func__, __LINE__, "NotReady (Error): Console not Initialized");
         return EFI_NOT_READY;
     }
+
+    // In case of receiving an Invalid WarningCode, or the StatusCode is an ErrorCode or EFI_SUCCESS, we return EFI_INVALID_PARAMETER, for incompatibility reasons
     if (EFI_ERROR(WarningCode) || !EFI_WARNING(WarningCode)) {
         TauRecordDiag(EFI_INVALID_PARAMETER, __FILE__, __func__, __LINE__, "InvalidParameter (Error): TauWPrint() expected a WarningCode.");
         return EFI_INVALID_PARAMETER;
