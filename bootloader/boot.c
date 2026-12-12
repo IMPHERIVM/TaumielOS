@@ -129,6 +129,14 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
     }
     
     MemoryMapSize += ExtraSize;
+
+    /* 
+    Una vez la solicitud del Mapa de Memoria retorne el error EFI_BUFFER_TOO_SMALL,
+    se conserva en MemoryMapSize el tamaño requerido para el Mapa de Memoria, para trabajar 
+    con él, ampliamos su tamaño asignando un pool con el nuevo valor de MemoryMapSize.
+    Una vez hecho el proceso, realizamos una nueva solicitud del Mapa de Memoria.
+    */
+
     // Con el entorno preparado, asignamos memoria mediante AllocatePool
     VOID *MemoryMapBuffer = NULL;
 
@@ -147,12 +155,22 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
 
     // En caso de que no retorne un error, pero el Buffer sea nulo, caso anómalo.
     if (MemoryMapBuffer== NULL) {
-        TauPrintError(Status, NULL);
+        TauPrintError(EFI_INVALID_PARAMETER, NULL);
         return EFI_INVALID_PARAMETER;
     }
 
     //Solicitamos nuevamente el Mapa de Memoria
     Status = TauGetMap(SystemTable, &MemoryMapSize, (EFI_MEMORY_DESCRIPTOR *)MemoryMapBuffer, &MapKey, &DescriptorSize, &DescriptorVersion);
+    
+    /*
+    Luego de la segunda solicitud del Mapa de Memoria, una de tres cosas pueden pasar:
+    1) En caso de que retorne la solicitud EFI_SUCCESS tenemos ya un tamaño del Mapa suficiente, y podemos avanzar.
+    2) En caso de que retorne EFI_BUFFER_TOO_SMALL otra vez, entramos en un bucle, del cual solo se rompe una vez el Mapa 
+    tenga un tamaño suficiente o que ocurra un error crítico, como EFI_OUT_OF_RESOURCES o EFI_INVALID_PARAMETER.
+    3) En caso de que retorne un StatusCode distinto a los dos casos anteriores, liberamos, de poder, el pool previamente
+    asignado y retornamos el StatusCode que nos devolvió el servicio GetMemoryMap()
+    */
+    
     EFI_STATUS FreeStatus;
     //En caso de que ocurra un error distinto a EFI_BUFFER_TOO_SMALL, solicitamos el código del error
     if (Status != EFI_BUFFER_TOO_SMALL && Status != EFI_SUCCESS) {
