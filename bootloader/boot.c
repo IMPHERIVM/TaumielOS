@@ -1,4 +1,4 @@
-// Versión Pre-Alpha: 0.0.8
+// Versión Pre-Alpha: 0.0.9
 #include "boot.h"
 #include "console.h"
 #include "event.h"
@@ -29,6 +29,8 @@ EFI_STATUS TauGetMap(EFI_SYSTEM_TABLE *SystemTable, UINTN *MemoryMapSize, EFI_ME
     //Todo salió aparentemente bien
     return EFI_SUCCESS;
 }
+
+
 
 EFI_STATUS TauInitServices(EFI_SYSTEM_TABLE *SystemTable) {
     if (SystemTable == NULL || SystemTable->BootServices == NULL || SystemTable->RuntimeServices == NULL) {
@@ -172,14 +174,14 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
     */
     
     EFI_STATUS FreeStatus;
-    //En caso de que ocurra un error distinto a EFI_BUFFER_TOO_SMALL, solicitamos el código del error
+    //En caso de que ocurra un error distinto a EFI_BUFFER_TOO_SMALL, solicitamos el código del error (Case 3)
     if (Status != EFI_BUFFER_TOO_SMALL && Status != EFI_SUCCESS) {
         FreeStatus = SystemTable->BootServices->FreePool(MemoryMapBuffer);
         if (EFI_ERROR(FreeStatus)) return FreeStatus;
         return Status;
     }
 
-    //En caso de que sea insuficiente, iniciamos el bucle.
+    //En caso de que sea insuficiente, iniciamos el bucle. (Case 2)
     if (Status == EFI_BUFFER_TOO_SMALL){
         ExtraSize = 2*DescriptorSize;
         if (MemoryMapSize > MAX_UINTN - ExtraSize) { 
@@ -216,6 +218,7 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
         }
          
     }
+    // En caso de que el Mapa de Memoria sea suficiente, empezamos el trabajo con los descriptores. (Caso 1)
     if (Status == EFI_SUCCESS) {
         MemoryMap = (EFI_MEMORY_DESCRIPTOR *)MemoryMapBuffer;
         // En caso de que la división no sea exacta, tenemos algún descriptor corrupto, liberamos y reportamos
