@@ -37,6 +37,11 @@ _Static_assert(sizeof(CHAR16)== 2, "CHAR16 must be exactly 16 bits");
 #define MAX_UINT32 ((UINT32)-1)
 #define MAX_UINT64 ((UINT64)-1)
 #define MAX_UINTN ((UINTN)-1)
+//#define OUT
+//#define IN
+//#define OPTIONAL
+
+
 // Tipos esenciales para el estándar:
 typedef VOID *EFI_HANDLE;
 typedef UINTN RETURN_STATUS;
