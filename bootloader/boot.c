@@ -2,6 +2,7 @@
 #include "boot.h"
 #include "console.h"
 #include "event.h"
+#include "runtime.h"
 
 // TauGetMap realiza la obtención del mapa de memoria y realiza un análisis de casos simple
 EFI_STATUS TauGetMap(EFI_SYSTEM_TABLE *SystemTable, UINTN *MemoryMapSize, EFI_MEMORY_DESCRIPTOR *MemoryMap, UINTN *MapKey, UINTN *DescriptorSize, UINT32 *DescriptorVersion) {
@@ -32,18 +33,29 @@ EFI_STATUS TauGetMap(EFI_SYSTEM_TABLE *SystemTable, UINTN *MemoryMapSize, EFI_ME
 
 
 
+/*
+Función destinada a Inicializar los servicios que utilizará TauBoot. De acuerdo con la implementación actual, los servicios que se inicializan son:
+- Servicios de Consola (Console Services con TConInit, implementación en console.h)
+- Servicios de Eventos (Event Services con TEventInit, implementación en event.h)
+- Servicios de Manejo de Tiempo (Time Management Services con TRuntimeInit, implementación en runtime.h)
+*/
+
 EFI_STATUS TauInitServices(EFI_SYSTEM_TABLE *SystemTable) {
     if (SystemTable == NULL || SystemTable->BootServices == NULL || SystemTable->RuntimeServices == NULL) {
         return EFI_INVALID_PARAMETER;
     }
     EFI_STATUS ConStatus    = TConInit(SystemTable);
     EFI_STATUS EVStatus     = TEventInit(SystemTable->BootServices);
+    EFI_STATUS RTStatus     = TRuntimeInit(SystemTable->RuntimeServices);
 
     if (EFI_ERROR(ConStatus)) {
         return ConStatus;
     }
     if (EFI_ERROR(EVStatus)) {
         return EVStatus;
+    }
+    if (EFI_ERROR(RTStatus)) {
+        return RTStatus;
     }
     
     if (EFI_WARNING(ConStatus)) {
@@ -62,6 +74,13 @@ EFI_STATUS TauInitServices(EFI_SYSTEM_TABLE *SystemTable) {
     TauPrintEx(Color, u"OK");
     TauPrint(u"] Event Services initiated correctly.\r\n");
 
+    if (EFI_WARNING(RTStatus)) {
+        return RTStatus;
+    }
+    TauPrint(u"[");
+    TauPrintEx(Color, u"OK");
+    TauPrint(u"] Time Management Services initiated correctly.\r\n");
+
     return EFI_SUCCESS;
 }
 
@@ -73,10 +92,13 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
         boot services.
     */
     (VOID)ImageHandle; //No trabajamos todavía con ImageHandle, descartamos ImageHandle a propósito para no tener un error en la compilación
+    
     // Comprobamos que la SystemTable y su puntero a los servicios de arranque existan.
     if (SystemTable == NULL || SystemTable->BootServices == NULL) {
         return EFI_INVALID_PARAMETER;
     }
+    // Inicializamos un puntero a la estructura EFI_BOOT_SERVICES, para facilitar la escritura. 
+    EFI_BOOT_SERVICES *BS = SystemTable->BootServices;
 
     /*
     Realizamos Primero una prueba de Texto Simple.
@@ -103,8 +125,8 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
     
 
     //Revisamos los Sistemas críticos para esta etapa.
-    if (SystemTable->BootServices->AllocatePool == NULL ||
-        SystemTable->BootServices->FreePool     == NULL) {
+    if (BS->AllocatePool == NULL ||
+        BS->FreePool     == NULL) {
         TauPrintError(EFI_INVALID_PARAMETER, u"Pool related protocols currently not available.\r\n");
         return EFI_INVALID_PARAMETER;
     }
@@ -143,7 +165,7 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
     VOID *MemoryMapBuffer = NULL;
 
     // Allocate some memory in MemoryMapBuffer, the size we allocate is the value of MemoryMapSize
-    Status = SystemTable->BootServices->AllocatePool(
+    Status = BS->AllocatePool(
         EfiLoaderData,
         MemoryMapSize,
         &MemoryMapBuffer
@@ -176,7 +198,7 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
     EFI_STATUS FreeStatus;
     //En caso de que ocurra un error distinto a EFI_BUFFER_TOO_SMALL, solicitamos el código del error (Case 3)
     if (Status != EFI_BUFFER_TOO_SMALL && Status != EFI_SUCCESS) {
-        FreeStatus = SystemTable->BootServices->FreePool(MemoryMapBuffer);
+        FreeStatus = BS->FreePool(MemoryMapBuffer);
         if (EFI_ERROR(FreeStatus)) return FreeStatus;
         return Status;
     }
@@ -185,15 +207,15 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
     if (Status == EFI_BUFFER_TOO_SMALL){
         ExtraSize = 2*DescriptorSize;
         if (MemoryMapSize > MAX_UINTN - ExtraSize) { 
-            FreeStatus= SystemTable->BootServices->FreePool(MemoryMapBuffer);
+            FreeStatus= BS->FreePool(MemoryMapBuffer);
             if (EFI_ERROR(FreeStatus)) return FreeStatus;
             return EFI_OUT_OF_RESOURCES;
         }
         MemoryMapSize += ExtraSize;
-        Status = SystemTable->BootServices->FreePool(MemoryMapBuffer);
+        Status = BS->FreePool(MemoryMapBuffer);
         if (EFI_ERROR(Status)) return Status;
         for (;;) {
-            Status = SystemTable->BootServices->AllocatePool(EfiLoaderData, MemoryMapSize, &MemoryMapBuffer);
+            Status = BS->AllocatePool(EfiLoaderData, MemoryMapSize, &MemoryMapBuffer);
             if (EFI_ERROR(Status)) {
                 return Status;
             }
@@ -202,17 +224,17 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
                 break;
             }
             if (Status != EFI_BUFFER_TOO_SMALL) {
-                SystemTable->BootServices->FreePool(MemoryMapBuffer);
+                BS->FreePool(MemoryMapBuffer);
                 return Status;
             }
             ExtraSize = 2*DescriptorSize;
             if (MemoryMapSize > MAX_UINTN - ExtraSize) {
-                SystemTable->BootServices->FreePool(MemoryMapBuffer);
+                BS->FreePool(MemoryMapBuffer);
                 TauPrintError(EFI_OUT_OF_RESOURCES, NULL);
                 return EFI_OUT_OF_RESOURCES;
             }
             MemoryMapSize += ExtraSize;
-            Status = SystemTable->BootServices->FreePool(MemoryMapBuffer);
+            Status = BS->FreePool(MemoryMapBuffer);
             if (EFI_ERROR(Status)) return Status;
             MemoryMapBuffer = NULL;
         }
@@ -223,14 +245,14 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
         MemoryMap = (EFI_MEMORY_DESCRIPTOR *)MemoryMapBuffer;
         // En caso de que la división no sea exacta, tenemos algún descriptor corrupto, liberamos y reportamos
         if (MemoryMapSize % DescriptorSize != 0) {
-            Status = SystemTable->BootServices->FreePool(MemoryMapBuffer);
+            Status = BS->FreePool(MemoryMapBuffer);
             if (EFI_ERROR(Status)) return Status;
             TauPrintError(EFI_COMPROMISED_DATA, NULL);
             return EFI_COMPROMISED_DATA;
         }
         // Aunque la división, por algún casual, es exacta, pero el tamaño de DescriptorSize no es el correcto, seguimos teniendo un problema
         if (DescriptorSize < sizeof(EFI_MEMORY_DESCRIPTOR)) {
-            Status = SystemTable->BootServices->FreePool(MemoryMapBuffer);
+            Status = BS->FreePool(MemoryMapBuffer);
             if (EFI_ERROR(Status)) return Status;  
             TauPrintError(EFI_COMPROMISED_DATA, NULL);
             return EFI_COMPROMISED_DATA;
@@ -266,7 +288,7 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
 
             
         }
-        Status = SystemTable->BootServices->FreePool(MemoryMapBuffer);
+        Status = BS->FreePool(MemoryMapBuffer);
         if (EFI_ERROR(Status)) return Status;
     }
     UINTN                   NewMapKey;
@@ -287,7 +309,7 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
             if (NewMapSize > MAX_UINTN - ExtraSize) return EFI_OUT_OF_RESOURCES;
             NewMapSize += ExtraSize;
             for (;;) {
-                Status = SystemTable->BootServices->AllocatePool(EfiLoaderData, NewMapSize, &NewMemoryBuffer);
+                Status = BS->AllocatePool(EfiLoaderData, NewMapSize, &NewMemoryBuffer);
                 if (EFI_ERROR(Status)) {
                     TauPrintError(Status, NULL);
                     return Status;
@@ -298,29 +320,29 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
                     break;
                 }
                 if (Status != EFI_BUFFER_TOO_SMALL) {
-                    SystemTable->BootServices->FreePool(NewMemoryBuffer);
+                    BS->FreePool(NewMemoryBuffer);
                     TauPrint(Status, NULL);
                     return Status;
                 }
                 ExtraSize = 2*NewDescriptorSize;
                 if (NewMapSize > MAX_UINTN - ExtraSize) {
-                    SystemTable->BootServices->FreePool(NewMemoryBuffer);
+                    BS->FreePool(NewMemoryBuffer);
                     return EFI_OUT_OF_RESOURCES;
                 }
                 NewMapSize += ExtraSize;
-                Status = SystemTable->BootServices->FreePool(NewMemoryBuffer);
+                Status = BS->FreePool(NewMemoryBuffer);
                 if (EFI_ERROR(Status)) return Status;
                 NewMemoryBuffer = NULL;
             }
         }
         if (Status != EFI_BUFFER_TOO_SMALL && Status != EFI_SUCCESS) return Status;
-        EFI_STATUS ExitStatus = SystemTable->BootServices->ExitBootServices(ImageHandle, NewMapKey);
+        EFI_STATUS ExitStatus = BS->ExitBootServices(ImageHandle, NewMapKey);
         
         if(!EFI_ERROR(ExitStatus)){
             break;
         }
         
-        Status = SystemTable->BootServices->FreePool(NewMemoryBuffer);
+        Status = BS->FreePool(NewMemoryBuffer);
         
         if(EFI_ERROR(Status)) return Status;
 

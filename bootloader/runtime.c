@@ -23,6 +23,12 @@ EFI_STATUS TRuntimeInit(EFI_RUNTIME_SERVICES *RuntimeServices) {
 // Time Services
 
 EFI_STATUS TauGetTime(EFI_TIME *Time) {
+    if (TRuntime == NULL) {
+        return EFI_NOT_READY;
+    }
+    if (TRuntime->GetTime == NULL) {
+        return EFI_UNSUPPORTED;
+    }
     if (Time == NULL) {
         return EFI_INVALID_PARAMETER;
     }
@@ -46,6 +52,12 @@ EFI_STATUS TauGetTime(EFI_TIME *Time) {
 EFI_STATUS TauGetTimeEx(EFI_TIME *Time, EFI_TIME_CAPABILITIES *Capabilities) {
     if (Capabilities == NULL) {
         return TauGetTime(Time);
+    }
+    if (TRuntime == NULL) {
+        return EFI_NOT_READY;
+    }
+    if (TRuntime->GetTime == NULL) {
+        return EFI_UNSUPPORTED;
     }
     if (Time == NULL) {
         return EFI_INVALID_PARAMETER;
@@ -72,6 +84,12 @@ EFI_STATUS TauGetTimeEx(EFI_TIME *Time, EFI_TIME_CAPABILITIES *Capabilities) {
 // Variable Services
 
 EFI_STATUS TauGetVar(CHAR16 *VariableName, EFI_GUID *VendorGuid, UINT32 *Attributes, UINTN *DataSize, VOID *Data) {
+    if (TRuntime == NULL) {
+        return EFI_NOT_READY;
+    }
+    if (TRuntime->GetVariable == NULL) {
+        return EFI_UNSUPPORTED;
+    }
     if (VariableName == NULL || VendorGuid == NULL || DataSize == NULL) {
         return EFI_INVALID_PARAMETER;
     }
@@ -101,6 +119,12 @@ EFI_STATUS TauGetVar(CHAR16 *VariableName, EFI_GUID *VendorGuid, UINT32 *Attribu
 }
 
 EFI_STATUS TauGetNextVar(UINTN *VariableNameSize, CHAR16 *VariableName, EFI_GUID *VendorGuid) {
+    if (TRuntime == NULL) {
+        return EFI_NOT_READY;
+    }
+    if (TRuntime->GetNextVariableName == NULL) {
+        return EFI_UNSUPPORTED;
+    }
     if (VariableNameSize == NULL || VariableName == NULL || VendorGuid == NULL) {
         return EFI_INVALID_PARAMETER;
     }
@@ -112,6 +136,11 @@ EFI_STATUS TauGetNextVar(UINTN *VariableNameSize, CHAR16 *VariableName, EFI_GUID
     if (Status == EFI_DEVICE_ERROR) {
         return EFI_DEVICE_ERROR;
     }
-    
+    if (EFI_ERROR(Status)) {
+        return Status;
+    }
+    if (EFI_WARNING(Status)) {
+        return Status;
+    }
     return EFI_SUCCESS;
 }
